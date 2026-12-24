@@ -311,6 +311,22 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
 .installrow .x{flex:none;width:36px;height:36px;border:0;background:transparent;color:var(--muted);
   display:flex;align-items:center;justify-content:center;padding:0}
 .installrow .x svg{width:15px;height:15px}
+/* install prompt sheet — tonal perks / iOS steps */
+.installhead{position:relative;text-align:center;margin-bottom:6px}
+.installhead h2{font-family:"IBM Plex Serif",Georgia,serif;font-size:21px;font-weight:600;
+  margin:0;padding:0 40px;overflow-wrap:anywhere}
+.installhead .x{position:absolute;right:0;top:0;width:40px;height:40px;border:0;background:transparent;
+  color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
+.installhead .x svg{width:16px;height:16px}
+.installperks,.installsteps{list-style:none;margin:14px 0 0;padding:0;
+  display:flex;flex-direction:column;gap:8px;text-align:left}
+.installperks li,.installsteps li{display:flex;align-items:center;gap:10px;background:var(--nested);
+  border:1px solid var(--hair);border-radius:14px;padding:11px 14px;font-size:14px;min-width:0}
+.installperks li>span,.installsteps li>span:last-child{min-width:0;overflow-wrap:anywhere}
+.installperks svg{width:16px;height:16px;color:var(--muted)}
+.installsteps .n{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;
+  color:var(--muted);flex:none}
+.installsteps svg{width:16px;height:16px;vertical-align:-3px;margin:0 2px}
 .strength{height:5px;border-radius:99px;background:var(--nested2);margin-top:8px;overflow:hidden}
 .strength i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .3s ease}
 
@@ -680,6 +696,7 @@ var I = {
   upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7.5 7 12 2.5 16.5 7"/><path d="M4 19h16"/></svg>',
   dice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
   sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v6M9.5 10.5 12 13l2.5-2.5M10.8 18.5h2.4"/></svg>',
   rotate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg>'
 };
 document.querySelectorAll("[data-icon]").forEach(function(n){ n.innerHTML = I[n.getAttribute("data-icon")] || ""; });
@@ -788,6 +805,13 @@ sk:{
   installHint:"V menu prehliadača zvoľ „Pridať na plochu“ (Safari: Zdieľať → Pridať na plochu). Potom sa trezor otvorí ako aplikácia a funguje aj offline.",
   installBanner:"Tip: nainštaluj si trezor na plochu, nabudúce ho otvoríš ako aplikáciu.",
   installDone:"Aplikácia nainštalovaná",
+  installTitle:"Nainštalovať trezor?",
+  installBody:"Pridaj si trezor na plochu a otvoríš ho ako aplikáciu — na celú obrazovku a aj offline. Údaje zostávajú len v tomto zariadení.",
+  installPerk1:"Funguje offline", installPerk2:"Bez panelov prehliadača",
+  installPerk3:"Rýchly prístup z plochy",
+  installIosStep1:"Klepni na ikonu Zdieľať", installIosStep1b:"v paneli Safari.",
+  installIosStep2:"Vyber „Pridať na plochu“.", installIosStep3:"Klepni na „Pridať“.",
+  installGotIt:"Rozumiem",
   updateReady:"Nová verzia je pripravená — prejaví sa pri ďalšom otvorení.",
   updated:"Aktualizované {when}"
 },
@@ -891,6 +915,13 @@ en:{
   installHint:"Choose “Add to Home Screen” in your browser menu (Safari: Share → Add to Home Screen). The vault then opens as an app and works offline.",
   installBanner:"Tip: install the vault to your home screen and open it as an app next time.",
   installDone:"App installed",
+  installTitle:"Install the vault?",
+  installBody:"Add the vault to your home screen and open it as an app — full screen and offline too. Your data stays only on this device.",
+  installPerk1:"Works offline", installPerk2:"No browser bars",
+  installPerk3:"One tap from your home screen",
+  installIosStep1:"Tap the Share icon", installIosStep1b:"in the Safari toolbar.",
+  installIosStep2:"Choose “Add to Home Screen”.", installIosStep3:"Tap “Add”.",
+  installGotIt:"Got it",
   updateReady:"A new version is ready — it takes effect next time you open the vault.",
   updated:"Updated {when}"
 }};
@@ -1634,6 +1665,8 @@ function installCardHtml(){
     body = '<p class="sub">' + t("installSub") + '</p>' +
       '<div class="rowbtns"><button class="btn primary" data-act="installApp">' +
       I.download + t("installBtn") + "</button></div>";
+  else if (isIOS())
+    body = '<p class="sub" style="margin-bottom:0">' + t("installSub") + "</p>" + installStepsHtml();
   else
     body = '<p class="sub" style="margin-bottom:0">' + t("installHint") + "</p>";
   return '<div class="card"><h2>' + t("appTitle") + "</h2>" + body + "</div>";
@@ -1695,13 +1728,29 @@ function renderSettings(){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(html){
+var sheetKind = null; /* "install" | "shareResult" | null */
+function openSheet(html, kind){
   var sheet = $("sheet");
+  sheetKind = kind || null;
   sheet.innerHTML = '<div class="grab"></div>' + html;
   $("overlay").classList.add("open");
   sheet.scrollTop = 0;
 }
-function closeSheet(){ $("overlay").classList.remove("open"); }
+function closeSheet(){
+  var was = sheetKind; sheetKind = null;
+  $("overlay").classList.remove("open");
+  /* closing the install sheet any way (X, Not now, backdrop, Esc)
+     counts as a dismissal, remembered for 30 days — unless the
+     install itself resolved it */
+  if (was === "install" && !installSheetResolved) recordInstallDismissal();
+  installSheetResolved = false;
+  /* a queued install prompt (after setup's biometric sheet, or after
+     the first share's result sheet) shows once that sheet is gone */
+  if (installQueued && was !== "install"){
+    installQueued = false;
+    setTimeout(function(){ maybePromptInstall(); }, 380);
+  }
+}
 $("overlay").addEventListener("click", function(e){ if (e.target === this) closeSheet(); });
 function sheetHead(title){
   return '<div class="sheethead"><h2>' + esc(title) + '</h2>' +
@@ -1839,6 +1888,11 @@ function openShare(id){
 async function createShare(id){
   var it = vault.items.find(function(x){ return x.id === id; });
   var who = $("shWho").value.trim();
+  var firstShare = false;
+  try {
+    firstShare = localStorage.getItem("sv.firstShare") !== "done";
+    if (firstShare) localStorage.setItem("sv.firstShare", "done");
+  } catch(e){ firstShare = vault.shares.length === 0; }
   var link = await makeShareLink(it, shareExpiry);
   vault.shares.push({ id:uid(), itemId:id, who:who, createdAt:Date.now(), exp:link.exp });
   await saveVault();
@@ -1854,17 +1908,111 @@ async function createShare(id){
     (navigator.share
       ? '<div class="rowbtns"><button class="btn" data-act="nativeShare">' + I.share + t("nativeShare") + "</button></div>"
       : "") +
-    installBannerHtml() +
+    (firstShare ? "" : installBannerHtml()) +
     '<div class="note">' + esc(t("shareHonest", {when:fmtWhen(link.exp)})) + "</div>" +
-    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("done") + "</button></div>");
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("done") + "</button></div>",
+    "shareResult");
+  /* first share: prominent install sheet once this result sheet closes,
+     so it never hides the link the user just created */
+  if (firstShare) queueInstallPrompt();
 }
 
-/* Subtle install nudge in the share result — only when the browser
-   actually offers installation, gone for good once dismissed. */
+/* ---------- install prompt ----------
+   Prominent sheet after vault setup and after the first share is
+   created. Never on the receiver view, never when already running
+   standalone/installed, and a dismissal is remembered for 30 days.
+   Android/Chrome: the captured beforeinstallprompt drives a native
+   Install button. iOS Safari has no such event, so the sheet shows
+   Add to Home Screen steps instead. Other browsers (no install
+   offer, not iOS) get no sheet — Settings keeps the generic hint. */
+var INSTALL_DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
+var installQueued = false;       /* show when the current sheet closes */
+var installPendingBip = false;   /* trigger fired, waiting for beforeinstallprompt */
+var installPendingUntil = 0;
+var installSheetResolved = false;
+function isIOS(){
+  var ua = navigator.userAgent || "";
+  return /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+function installDismissedRecently(){
+  var v = null;
+  try { v = localStorage.getItem("sv.installPrompt"); } catch(e){}
+  if (!v) return false;
+  if (v === "installed") return true;
+  if (v === "dismissed"){ /* legacy banner dismissal: start its 30 days now */
+    recordInstallDismissal(); return true;
+  }
+  var ts = parseInt(v, 10);
+  return !!ts && (Date.now() - ts) < INSTALL_DISMISS_MS;
+}
+function recordInstallDismissal(){
+  try { localStorage.setItem("sv.installPrompt", String(Date.now())); } catch(e){}
+}
+function recordInstallAccepted(){
+  try { localStorage.setItem("sv.installPrompt", "installed"); } catch(e){}
+}
+function installStepsHtml(){
+  return '<ol class="installsteps">' +
+    '<li><span class="n">1</span><span>' + esc(t("installIosStep1")) + " " + I.share +
+      " " + esc(t("installIosStep1b")) + "</span></li>" +
+    '<li><span class="n">2</span><span>' + esc(t("installIosStep2")) + "</span></li>" +
+    '<li><span class="n">3</span><span>' + esc(t("installIosStep3")) + "</span></li></ol>";
+}
+function openInstallSheet(){
+  var ios = isIOS() && !(window.SVPWA && window.SVPWA.canInstall());
+  openSheet(
+    '<div class="installhead"><div class="bioicon">' + I.phone + "</div>" +
+    "<h2>" + esc(t("installTitle")) + "</h2>" +
+    '<button class="x" data-act="dismissInstall" aria-label="' + esc(t("notNow")) + '">' + I.x + "</button></div>" +
+    '<p class="muted" style="margin:0;text-align:center">' + esc(t("installBody")) + "</p>" +
+    (ios
+      ? installStepsHtml() +
+        '<div class="rowbtns"><button class="btn primary" data-act="dismissInstall">' +
+        esc(t("installGotIt")) + "</button></div>"
+      : '<ul class="installperks">' +
+        [t("installPerk1"), t("installPerk2"), t("installPerk3")].map(function(perk){
+          return "<li>" + I.check + "<span>" + esc(perk) + "</span></li>";
+        }).join("") + "</ul>" +
+        '<div class="rowbtns"><button class="btn primary" data-act="installApp">' +
+        I.download + esc(t("installBtn")) + "</button></div>" +
+        '<div class="rowbtns"><button class="btn" data-act="dismissInstall">' +
+        esc(t("notNow")) + "</button></div>"),
+    "install");
+  haptic("tap");
+}
+function maybePromptInstall(){
+  /* receiver view / locked / setup: never prompt, drop any queue */
+  if (state.view !== "app" || !vault){
+    installQueued = false; installPendingBip = false; return false;
+  }
+  var pwa = window.SVPWA;
+  if (!pwa || pwa.isStandalone() || installDismissedRecently()){
+    installQueued = false; installPendingBip = false; return false;
+  }
+  if (!pwa.canInstall() && !isIOS()){
+    /* Chrome may not have fired beforeinstallprompt yet (manifest is
+       probed async) — wait for it briefly instead of missing the moment */
+    installPendingBip = true;
+    installPendingUntil = Date.now() + 120000;
+    return false;
+  }
+  installPendingBip = false;
+  if ($("overlay").classList.contains("open")){ installQueued = true; return false; }
+  openInstallSheet();
+  return true;
+}
+function queueInstallPrompt(){
+  if (state.view !== "app" || !vault) return;
+  var pwa = window.SVPWA;
+  if (!pwa || pwa.isStandalone() || installDismissedRecently()) return;
+  if ($("overlay").classList.contains("open")) installQueued = true;
+  else maybePromptInstall();
+}
+/* Subtle install nudge in later share results — only when the browser
+   actually offers installation, quiet for 30 days once dismissed. */
 function installBannerHtml(){
-  var dismissed = false;
-  try { dismissed = localStorage.getItem("sv.installPrompt") === "dismissed"; } catch(e){}
-  if (dismissed || !window.SVPWA || !window.SVPWA.canInstall()) return "";
+  if (installDismissedRecently() || !window.SVPWA || !window.SVPWA.canInstall()) return "";
   return '<div class="installrow" id="installRow"><p>' + esc(t("installBanner")) + "</p>" +
     '<button class="btn sm primary" data-act="installApp">' + t("installBtn") + "</button>" +
     '<button class="x" data-act="dismissInstall" aria-label="' + esc(t("notNow")) + '">' + I.x + "</button></div>";
@@ -2160,7 +2308,10 @@ var ACTIONS = {
     showSkeleton("app"); await nextPaint();
     try {
       await createVault(pw); enterApp(); hideSkeleton();
-      haptic("unlock"); maybePromptBiometric();
+      haptic("unlock");
+      /* biometric sheet first if offered; install sheet queues behind it */
+      if (await maybePromptBiometric()) queueInstallPrompt();
+      else maybePromptInstall();
     } catch(e){ hideSkeleton(); haptic("fail"); }
     finally { el.disabled = false; el.textContent = t("createVault"); }
   },
@@ -2302,14 +2453,22 @@ var ACTIONS = {
   installApp: async function(){
     haptic("tap");
     if (!window.SVPWA) return;
-    await window.SVPWA.promptInstall();
+    var fromSheet = sheetKind === "install";
+    var outcome = await window.SVPWA.promptInstall();
+    if (outcome === "accepted"){
+      recordInstallAccepted(); haptic("success");
+    } else if (outcome === "dismissed"){
+      recordInstallDismissal();
+    }
+    if (fromSheet){ installSheetResolved = true; closeSheet(); }
     var row = $("installRow"); if (row) row.remove();
     if (state.view === "app" && state.tab === "settings") renderSettings();
   },
   dismissInstall: function(){
-    try { localStorage.setItem("sv.installPrompt", "dismissed"); } catch(e){}
-    var row = $("installRow"); if (row) row.remove();
+    recordInstallDismissal();
     haptic("tap");
+    var row = $("installRow"); if (row) row.remove();
+    if (sheetKind === "install"){ installSheetResolved = true; closeSheet(); }
   },
   prfEnable: function(){ prfEnable(); },
   prfDisable: function(){
@@ -2403,6 +2562,10 @@ var ACTIONS = {
   wipe: function(){ confirmSheet(t("wipeTitle"), t("wipeBody"), "wipeYes", "", t("wipe"), true); },
   wipeYes: function(){
     localStorage.removeItem(LS_KEY);
+    try {
+      localStorage.removeItem("sv.installPrompt");
+      localStorage.removeItem("sv.firstShare");
+    } catch(e){}
     blob = null; vault = null; vaultKey = null; vaultKeyRaw = null;
     clearInterval(lockTimer); closeSheet(); syncCounts(); showView("setup");
     haptic("del"); toast(t("wiped"));
@@ -2454,8 +2617,18 @@ window.addEventListener("hashchange", function(){
 });
 if (window.SVPWA) window.SVPWA.onChange(function(){
   if (state.view === "app" && state.tab === "settings") renderSettings();
+  /* a setup/first-share trigger that beat beforeinstallprompt */
+  if (installPendingBip && window.SVPWA.canInstall()){
+    if (Date.now() > installPendingUntil) installPendingBip = false;
+    else maybePromptInstall();
+  }
 });
-window.addEventListener("sv-installed", function(){ haptic("success"); toast(t("installDone")); });
+window.addEventListener("sv-installed", function(){
+  recordInstallAccepted();
+  installQueued = false; installPendingBip = false;
+  if (sheetKind === "install"){ installSheetResolved = true; closeSheet(); }
+  haptic("success"); toast(t("installDone"));
+});
 window.addEventListener("sv-sw-update", function(){ toast(t("updateReady")); });
 var hashShare = hashShareToken();
 if (hashShare){
