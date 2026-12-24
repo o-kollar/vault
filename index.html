@@ -685,19 +685,17 @@ a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
   </div>
 </section>
 
-<!-- IMPORT (standalone, pre-unlock) -->
+<!-- IMPORT (standalone, pre-unlock) — file only, no paste field:
+     a .vault backup is opaque bytes, readable only by importing it -->
 <section id="view-import" class="auth hidden">
   <h1 data:text="t('importTitle')"></h1>
   <p class="lede" data:text="t('importLede')"></p>
   <div class="card">
-    <label class="fl" for="imText" data:text="t('backupText')"></label>
-    <textarea class="inp mono" id="imText" rows="4" spellcheck="false"></textarea>
-    <div class="rowbtns">
-      <label class="btn" style="flex:1"><span data-icon="upload"></span><span data:text="t('fromFile')"></span>
-        <input type="file" id="imFile" accept=".json,.txt,application/json,text/plain" class="hidden"></label>
+    <div class="rowbtns" style="margin-top:0">
+      <label class="btn primary filebtn"><span data-icon="upload"></span><span data:text="t('chooseBackupFile')"></span>
+        <input type="file" id="imFile" accept=".vault,.json,application/octet-stream,application/json"></label>
     </div>
     <div class="err" id="imErr"></div>
-    <div class="rowbtns"><button class="btn primary" data-act="doImport" data:text="t('importBtn')"></button></div>
     <div class="note" data:text="t('importWarn')"></div>
   </div>
   <div class="authlinks">
@@ -810,9 +808,9 @@ sk:{
   package:"Zdieľaný odkaz", passphrase:"Jednorazová fráza (len pre staré balíčky)", openPackage:"Otvoriť",
   recvNeedPhrase:"Toto je starý balíček — zadaj aj jednorazovú frázu.",
   recvNote:"Poctivo: kto má tento odkaz, otvorí ho až do expirácie — jednorazové zobrazenie sa nedá vynútiť. Kľúč je v časti odkazu za #, ktorá sa neposiela na server. Keď prístup skončí, odosielateľ má heslo rotovať.",
-  importTitle:"Import zálohy", importLede:"Vlož text šifrovanej zálohy alebo vyber súbor. Záloha je šifrovaná tvojím hlavným heslom.",
-  backupText:"Text zálohy", fromFile:"Zo súboru", importBtn:"Importovať",
-  importWarn:"Import prepíše trezor v tomto zariadení. Potom ho odomkneš hlavným heslom zo zálohy.",
+  importTitle:"Import zálohy", importLede:"Vyber súbor zálohy (.vault). Je to šifrovaný súbor — otvorí sa len tu, po zadaní hlavného hesla zo zálohy. Staré JSON zálohy fungujú tiež.",
+  chooseBackupFile:"Vybrať súbor zálohy",
+  importWarn:"Po odomknutí zálohy uvidíš náhľad a vyberieš si, či sa zlúči s trezorom v tomto zariadení, alebo ho nahradí.",
   accountsTitle:"Účty, ktoré zdieľaš", searchPh:"Hľadať účet…",
   sharedTitle:"Kto má čo", sharedSub:"Prehľad zdieľaní na rotáciu hesiel.",
   settingsTitle:"Nastavenia", settingsSub:"Zabezpečenie, import, záloha a vzhľad.",
@@ -863,9 +861,36 @@ sk:{
   fingerEnabled:"Odtlačok zapnutý", fingerDisabled:"Odtlačok vypnutý", fingerFailed:"Odtlačok sa nepodarilo nastaviť v tomto prostredí.",
   changePw:"Zmeniť hlavné heslo", curPw:"Súčasné heslo", newPw:"Nové heslo", newPw2:"Nové heslo znova",
   changeBtn:"Zmeniť heslo", pwChanged:"Hlavné heslo zmenené",
-  backup:"Šifrovaná záloha", backupSub:"Záloha obsahuje len šifrovaný text. Bez hlavného hesla je nepoužiteľná — ulož ju tam, kde ti nevadí, že existuje.",
-  exportFile:"Stiahnuť zálohu", exportCopy:"Kopírovať zálohu",
-  importHere:"Importovať zálohu sem", importHereBtn:"Importovať a zamknúť",
+  backup:"Šifrovaná záloha", backupSub:"Záloha je jeden šifrovaný súbor .vault — po otvorení v textovom editore z neho nič neprečítaš, otvorí sa len importom sem. Bez hlavného hesla je nepoužiteľná.",
+  exportFile:"Exportovať zálohu", importFileBtn:"Importovať zálohu",
+  exportTitle:"Export zálohy",
+  exportIntro:"Vytvorí sa súbor share-vault-backup-….vault šifrovaný tvojím hlavným heslom. Zadaj ho na potvrdenie — bez neho sa záloha nedá otvoriť.",
+  exportDownload:"Stiahnuť .vault súbor", exportShare:"Zdieľať súbor…",
+  exported:"Záloha vytvorená",
+  backupPwTitle:"Odomkni zálohu",
+  backupPwBody:"Súbor {file} je šifrovaný. Zadaj hlavné heslo, ktorým bola záloha vytvorená.",
+  backupUnlockBtn:"Odomknúť zálohu",
+  errBackupPw:"Nesprávne heslo zálohy alebo poškodený súbor.",
+  backupPreviewTitle:"Náhľad zálohy",
+  backupMeta:"{file} · exportované {when}",
+  backupCounts:"V zálohe: {items} · {shares}",
+  backupDupOne:"1 duplikát voči tomuto trezoru",
+  backupDupFew:"{n} duplikáty voči tomuto trezoru",
+  backupDupMany:"{n} duplikátov voči tomuto trezoru",
+  backupDupNone:"Žiadne duplikáty voči tomuto trezoru",
+  backupDupUnknown:"Duplikáty sa vyhodnotia pri zlúčení.",
+  backupModeLabel:"Čo s trezorom v tomto zariadení?",
+  backupMerge:"Zlúčiť", backupReplace:"Nahradiť",
+  backupMergeNote:"Položky zo zálohy sa pridajú do súčasného trezora. Hlavné heslo zostáva súčasné.",
+  backupReplaceNote:"Súčasný trezor sa prepíše zálohou a zamkne. Odomkneš ho heslom zo zálohy; odtlačok bude treba nastaviť znova.",
+  backupCreateNote:"V tomto zariadení ešte nie je trezor — záloha sa uloží ako tvoj trezor a zamkne sa. Odomkneš ho heslom zo zálohy.",
+  backupDupLabel:"Duplikáty (rovnaká služba a používateľ)",
+  backupDupSkip:"Preskočiť", backupDupUpdate:"Aktualizovať", backupDupKeep:"Nechať obe",
+  backupCurrentPw:"Hlavné heslo súčasného trezora",
+  backupCurrentPwNote:"Na zlúčenie treba odomknúť aj trezor v tomto zariadení.",
+  backupImportBtn:"Importovať",
+  backupMerged:"Záloha zlúčená: +{added} nových, {updated} aktualizovaných, {skipped} preskočených",
+  backupTooBig:"Súbor je príliš veľký na zálohu trezora.",
   danger:"Nebezpečná zóna", wipe:"Zmazať trezor z tohto zariadenia",
   wipeTitle:"Zmazať celý trezor?", wipeBody:"Šifrovaný trezor v tomto zariadení sa nenávratne odstráni. Bez zálohy sa k účtom nedostaneš.",
   wiped:"Trezor zmazaný",
@@ -873,7 +898,7 @@ sk:{
   errMatch:"Heslá sa nezhodujú.",
   errWrong:"Nesprávne hlavné heslo.",
   errCurWrong:"Súčasné heslo je nesprávne.",
-  errImport:"Toto nevyzerá ako záloha Share Vault.",
+  errImport:"Toto nevyzerá ako záloha Share Vault (.vault ani starý JSON).",
   imported:"Záloha importovaná — odomkni trezor",
   working:"Pracujem…", locked:"Zamknuté",
   itemOne:"1 položka", itemFew:"{n} položky", itemMany:"{n} položiek",
@@ -958,9 +983,9 @@ en:{
   package:"Share link", passphrase:"One-time passphrase (old packages only)", openPackage:"Open",
   recvNeedPhrase:"This is an old package — enter its one-time passphrase too.",
   recvNote:"Honestly: anyone with this link can open it until expiry — one-time viewing cannot be enforced. The key sits in the part of the link after #, which is never sent to a server. When access ends, the sender should rotate the password.",
-  importTitle:"Import backup", importLede:"Paste the encrypted backup text or pick a file. The backup is encrypted with your master password.",
-  backupText:"Backup text", fromFile:"From file", importBtn:"Import",
-  importWarn:"Importing overwrites the vault on this device. You then unlock it with the backup's master password.",
+  importTitle:"Import backup", importLede:"Pick a backup file (.vault). It is an encrypted file — it only opens here, after you enter the backup's master password. Old JSON backups work too.",
+  chooseBackupFile:"Choose backup file",
+  importWarn:"After unlocking the backup you will see a preview and choose whether it merges with the vault on this device or replaces it.",
   accountsTitle:"Accounts you share", searchPh:"Search accounts…",
   sharedTitle:"Who has what", sharedSub:"Sharing overview for password rotation.",
   settingsTitle:"Settings", settingsSub:"Security, import, backup and appearance.",
@@ -1011,9 +1036,36 @@ en:{
   fingerEnabled:"Fingerprint enabled", fingerDisabled:"Fingerprint disabled", fingerFailed:"Could not set up fingerprint in this environment.",
   changePw:"Change master password", curPw:"Current password", newPw:"New password", newPw2:"New password again",
   changeBtn:"Change password", pwChanged:"Master password changed",
-  backup:"Encrypted backup", backupSub:"The backup contains ciphertext only. Without the master password it is useless — store it anywhere you are comfortable it existing.",
-  exportFile:"Download backup", exportCopy:"Copy backup",
-  importHere:"Import a backup here", importHereBtn:"Import and lock",
+  backup:"Encrypted backup", backupSub:"The backup is a single encrypted .vault file — opening it in a text editor shows nothing readable; it only opens by importing it here. Without the master password it is useless.",
+  exportFile:"Export backup", importFileBtn:"Import backup",
+  exportTitle:"Export backup",
+  exportIntro:"This creates a share-vault-backup-….vault file encrypted with your master password. Enter it to confirm — without it the backup cannot be opened.",
+  exportDownload:"Download .vault file", exportShare:"Share file…",
+  exported:"Backup created",
+  backupPwTitle:"Unlock the backup",
+  backupPwBody:"The file {file} is encrypted. Enter the master password the backup was created with.",
+  backupUnlockBtn:"Unlock backup",
+  errBackupPw:"Wrong backup password, or the file is damaged.",
+  backupPreviewTitle:"Backup preview",
+  backupMeta:"{file} · exported {when}",
+  backupCounts:"In the backup: {items} · {shares}",
+  backupDupOne:"1 duplicate against this vault",
+  backupDupFew:"{n} duplicates against this vault",
+  backupDupMany:"{n} duplicates against this vault",
+  backupDupNone:"No duplicates against this vault",
+  backupDupUnknown:"Duplicates are checked when merging.",
+  backupModeLabel:"What about the vault on this device?",
+  backupMerge:"Merge", backupReplace:"Replace",
+  backupMergeNote:"Items from the backup are added to the current vault. Your current master password stays.",
+  backupReplaceNote:"The current vault is overwritten by the backup and locked. You unlock it with the backup's password; fingerprint will need setting up again.",
+  backupCreateNote:"There is no vault on this device yet — the backup becomes your vault and locks. You unlock it with the backup's password.",
+  backupDupLabel:"Duplicates (same service and username)",
+  backupDupSkip:"Skip", backupDupUpdate:"Update", backupDupKeep:"Keep both",
+  backupCurrentPw:"Current vault master password",
+  backupCurrentPwNote:"Merging also needs to unlock the vault on this device.",
+  backupImportBtn:"Import",
+  backupMerged:"Backup merged: +{added} new, {updated} updated, {skipped} skipped",
+  backupTooBig:"This file is too large for a vault backup.",
   danger:"Danger zone", wipe:"Delete vault from this device",
   wipeTitle:"Delete the whole vault?", wipeBody:"The encrypted vault on this device will be permanently removed. Without a backup you cannot get the accounts back.",
   wiped:"Vault deleted",
@@ -1021,7 +1073,7 @@ en:{
   errMatch:"Passwords do not match.",
   errWrong:"Wrong master password.",
   errCurWrong:"Current password is wrong.",
-  errImport:"This does not look like a Share Vault backup.",
+  errImport:"This does not look like a Share Vault backup (.vault or old JSON).",
   imported:"Backup imported — unlock the vault",
   working:"Working…", locked:"Locked",
   itemOne:"1 item", itemFew:"{n} items", itemMany:"{n} items",
@@ -1641,6 +1693,7 @@ function lockNow(auto){
   vault = null; vaultKey = null; vaultKeyRaw = null;
   pendingReceiver = null; pendingSave = false;
   pendingBrowserImport = null;
+  pendingBackupImport = null;
   clearInterval(lockTimer);
   closeSheet();
   syncCounts();
@@ -1882,15 +1935,20 @@ function renderSettings(){
       t("browserImportBtn") + "</button></div></div>" +
 
     '<div class="card"><h2>' + t("backup") + '</h2><p class="sub">' + t("backupSub") + "</p>" +
-      '<div class="rowbtns"><button class="btn" data-act="exportFile">' + I.download + t("exportFile") + "</button>" +
-      '<button class="btn" data-act="exportCopy">' + I.copy + t("exportCopy") + "</button></div>" +
-      '<label class="fl">' + t("importHere") + '</label>' +
-      '<textarea class="inp mono" id="setImText" rows="3" spellcheck="false"></textarea>' +
-      '<div class="err" id="setImErr"></div>' +
-      '<div class="rowbtns"><button class="btn" data-act="importHere">' + I.upload + t("importHereBtn") + "</button></div></div>" +
+      '<div class="rowbtns"><button class="btn primary" data-act="exportFile">' + I.download + t("exportFile") + "</button>" +
+      '<label class="btn filebtn">' + I.upload + "<span>" + esc(t("importFileBtn")) + "</span>" +
+      '<input type="file" id="setImFile" accept=".vault,.json,application/octet-stream,application/json" aria-label="' +
+      esc(t("importFileBtn")) + '"></label></div>' +
+      '<div class="err" id="setImErr"></div></div>' +
 
     '<div class="card"><h2>' + t("danger") + "</h2>" +
       '<div class="rowbtns"><button class="btn danger" data-act="wipe">' + I.trash + t("wipe") + "</button></div></div>";
+  var setImFile = $("setImFile");
+  if (setImFile) setImFile.addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (f) handleBackupFile(f, $("setImErr"));
+  });
 }
 
 /* ---------- sheets ---------- */
@@ -1906,6 +1964,8 @@ function closeSheet(){
   var was = sheetKind; sheetKind = null;
   if (was === "browserImport" || was === "browserPreview")
     pendingBrowserImport = null; /* drop parsed plaintext */
+  if (was === "backupImport")
+    pendingBackupImport = null; /* drop decrypted backup + its password */
   $("overlay").classList.remove("open");
   /* closing the install sheet any way (X, Not now, backdrop, Esc)
      counts as a dismissal, remembered for 30 days — unless the
@@ -2186,31 +2246,459 @@ function installBannerHtml(){
     '<button class="x" data-act="dismissInstall" aria-label="' + esc(t("notNow")) + '">' + I.x + "</button></div>";
 }
 
-/* ---------- backup ---------- */
-function backupText(){
-  return JSON.stringify({ app:"share-vault", kind:"backup", exportedAt:new Date().toISOString(), vault:blob }, null, 2);
+/* ---------- backup: opaque .vault file ----------
+   Export is a binary container, not JSON: opening it in a text editor
+   shows unreadable bytes and no structure. Layout v1:
+     0..3   magic "SVLT"
+     4      format version (1)
+     5      KDF id (1 = PBKDF2-SHA256)
+     6..9   KDF iterations, uint32 big-endian
+     10     salt length (16)   11  IV length (12)
+     12..   salt, IV, then AES-256-GCM ciphertext (+16-byte tag)
+   The key is derived from the master password; the whole header is
+   authenticated as GCM additional data. The plaintext inside is the
+   vault JSON ({items, shares} + export date) — visible only after
+   importing the file here and entering the password.
+   Import is file-picker only (no paste field). Old JSON backups are
+   still accepted through the same picker, detected by content. */
+var pendingBackupImport = null; /* {fileName, kind, header|legacyBlob,
+  exportedAt, password, data, mode, dupMode, currentPw} — memory only,
+  dropped when the sheet closes, on lock and on wipe */
+
+/* vault-file-format:start (pure container/merge logic — roundtrip-tested) */
+var VAULT_MAGIC = [0x53, 0x56, 0x4C, 0x54]; /* "SVLT" */
+var VAULT_KDF_ITER = 600000;
+function vaultFileName(now){
+  var d = now || new Date();
+  function p(n){ return String(n).padStart(2, "0"); }
+  return "share-vault-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) +
+    "-" + p(d.getDate()) + ".vault";
 }
-function parseBackup(raw){
+async function encodeVaultFile(password, vaultData, exportedAt){
+  var salt = rand(16), iv = rand(12);
+  var header = new Uint8Array(12 + salt.length + iv.length);
+  header.set(VAULT_MAGIC, 0);
+  header[4] = 1; header[5] = 1;
+  new DataView(header.buffer).setUint32(6, VAULT_KDF_ITER, false);
+  header[10] = salt.length; header[11] = iv.length;
+  header.set(salt, 12);
+  header.set(iv, 12 + salt.length);
+  var key = await deriveKey(password, salt, VAULT_KDF_ITER);
+  var payload = { app:"share-vault", kind:"vault-backup", v:1,
+    exportedAt: exportedAt || new Date().toISOString(),
+    vault:{ items:vaultData.items, shares:vaultData.shares } };
+  var ct = await crypto.subtle.encrypt(
+    { name:"AES-GCM", iv:iv, additionalData:header }, key,
+    enc.encode(JSON.stringify(payload)));
+  var out = new Uint8Array(header.length + ct.byteLength);
+  out.set(header, 0);
+  out.set(new Uint8Array(ct), header.length);
+  return out;
+}
+function parseVaultHeader(bytes){
+  if (!bytes || bytes.length < 12 + 8 + 12 + 16) throw new Error("bad backup");
+  for (var i = 0; i < 4; i++)
+    if (bytes[i] !== VAULT_MAGIC[i]) throw new Error("bad backup");
+  if (bytes[4] !== 1 || bytes[5] !== 1) throw new Error("bad backup");
+  var iter = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    .getUint32(6, false);
+  /* sanity bounds: a tampered header must not turn import into a
+     minutes-long PBKDF2 run */
+  if (iter < 10000 || iter > 3000000) throw new Error("bad backup");
+  var saltLen = bytes[10], ivLen = bytes[11];
+  if (saltLen < 8 || saltLen > 64 || ivLen < 12 || ivLen > 16)
+    throw new Error("bad backup");
+  var headerLen = 12 + saltLen + ivLen;
+  if (bytes.length < headerLen + 16) throw new Error("bad backup");
+  return { iter:iter, header:bytes.subarray(0, headerLen),
+    salt:bytes.subarray(12, 12 + saltLen),
+    iv:bytes.subarray(12 + saltLen, headerLen),
+    ct:bytes.subarray(headerLen) };
+}
+async function decodeVaultFile(password, bytes){
+  var h = parseVaultHeader(bytes);
+  var key = await deriveKey(password, h.salt, h.iter);
+  var pt = await crypto.subtle.decrypt(
+    { name:"AES-GCM", iv:h.iv, additionalData:h.header }, key, h.ct);
+  var payload = JSON.parse(dec.decode(new Uint8Array(pt)));
+  if (!payload || payload.kind !== "vault-backup" || !payload.vault)
+    throw new Error("bad backup");
+  return { exportedAt:payload.exportedAt || null,
+           data:sanitizeVaultData(payload.vault) };
+}
+function sanitizeVaultData(v){
+  if (!v || !Array.isArray(v.items)) throw new Error("bad backup");
+  function str(x, max){ return typeof x === "string" ? x.slice(0, max) : ""; }
+  /* IDs from an imported file are attacker-controlled and later land in
+     data-id attributes — keep only a safe charset, regenerate the rest
+     (and any duplicates), remapping share references to match. */
+  function safeId(x, taken){
+    var id = typeof x === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(x) ? x : uid();
+    while (taken[id]) id = uid();
+    taken[id] = true;
+    return id;
+  }
+  var takenItemIds = Object.create(null), idMap = Object.create(null);
+  var items = v.items.slice(0, 10000).filter(function(it){
+    return it && typeof it.service === "string" && it.service.trim() &&
+      typeof it.password === "string";
+  }).map(function(it){
+    var id = safeId(it.id, takenItemIds);
+    if (typeof it.id === "string" && !(it.id in idMap)) idMap[it.id] = id;
+    return { id:id, service:str(it.service, 200),
+      username:str(it.username, 320), password:str(it.password, 2000),
+      url:str(it.url, 2000), notes:str(it.notes, 4000),
+      demo:!!it.demo,
+      updatedAt:typeof it.updatedAt === "number" ? it.updatedAt : Date.now() };
+  });
+  var takenShareIds = Object.create(null);
+  var shares = (Array.isArray(v.shares) ? v.shares : []).slice(0, 10000)
+    .filter(function(s){ return s && idMap[s.itemId]; })
+    .map(function(s){
+      return { id:safeId(s.id, takenShareIds), itemId:idMap[s.itemId],
+        who:str(s.who, 200),
+        exp:typeof s.exp === "number" ? s.exp : 0,
+        createdAt:typeof s.createdAt === "number" ? s.createdAt : Date.now() };
+    });
+  return { items:items, shares:shares };
+}
+function backupItemKey(it){
+  return String(it.service || "").trim().toLowerCase() + "|" +
+         String(it.username || "").trim().toLowerCase();
+}
+function countBackupDuplicates(data, target){
+  var keys = Object.create(null), ids = Object.create(null);
+  target.items.forEach(function(it){ keys[backupItemKey(it)] = true; ids[it.id] = true; });
+  return data.items.filter(function(it){
+    return ids[it.id] || keys[backupItemKey(it)];
+  }).length;
+}
+/* Merge imported data into target vault. dupMode: "skip" | "update" |
+   "keep" for items matching an existing id or service+username.
+   Shares follow their item (to the existing twin when skipped/updated)
+   and are de-duplicated by item+who+expiry. */
+function mergeBackupData(target, data, dupMode){
+  var added = 0, updated = 0, skipped = 0, idMap = Object.create(null);
+  data.items.forEach(function(it){
+    var existing = target.items.find(function(x){
+      return x.id === it.id || backupItemKey(x) === backupItemKey(it);
+    });
+    if (!existing){
+      var copy = Object.assign({}, it);
+      if (target.items.some(function(x){ return x.id === copy.id; })) copy.id = uid();
+      target.items.push(copy);
+      idMap[it.id] = copy.id; added++;
+    } else if (dupMode === "update"){
+      existing.service = it.service; existing.username = it.username;
+      existing.password = it.password; existing.url = it.url;
+      existing.notes = it.notes;
+      existing.updatedAt = Math.max(existing.updatedAt || 0, it.updatedAt || 0);
+      if (!it.demo) delete existing.demo;
+      idMap[it.id] = existing.id; updated++;
+    } else if (dupMode === "keep"){
+      var twin = Object.assign({}, it, { id:uid() });
+      target.items.push(twin);
+      idMap[it.id] = twin.id; added++;
+    } else {
+      idMap[it.id] = existing.id; skipped++;
+    }
+  });
+  data.shares.forEach(function(s){
+    var itemId = idMap[s.itemId];
+    if (!itemId) return;
+    var dup = target.shares.some(function(x){
+      return x.itemId === itemId && x.who === s.who && x.exp === s.exp;
+    });
+    if (dup) return;
+    var copy = Object.assign({}, s, { itemId:itemId });
+    if (target.shares.some(function(x){ return x.id === copy.id; })) copy.id = uid();
+    target.shares.push(copy);
+  });
+  return { added:added, updated:updated, skipped:skipped };
+}
+/* vault-file-format:end */
+
+/* legacy JSON backup (pre-.vault exports): {app, kind, exportedAt,
+   vault:{v:1, salt, wrapIv, wrappedKey, dataIv, data, …}} */
+function parseLegacyBackup(raw){
   var obj = JSON.parse(String(raw || "").trim());
   var v = obj && obj.vault ? obj.vault : obj;
-  if (!v || v.v !== 1 || !v.salt || !v.wrappedKey || !v.data) throw new Error("bad backup");
-  return v;
+  if (!v || v.v !== 1 || !v.salt || !v.wrapIv || !v.wrappedKey ||
+      !v.dataIv || !v.data) throw new Error("bad backup");
+  if (v.iter && (v.iter < 10000 || v.iter > 3000000)) throw new Error("bad backup");
+  return { blob:v, exportedAt:(obj && obj.exportedAt) || null };
 }
-async function doImportText(raw, errEl){
-  showSkeleton("auth"); await nextPaint();
+async function decodeLegacyBackup(password, legacyBlob){
+  var kek = await deriveKey(password, unb64u(legacyBlob.salt), legacyBlob.iter || 600000);
+  var keyRaw = await aesDecrypt(kek, legacyBlob.wrapIv, legacyBlob.wrappedKey);
+  var key = await importVaultKey(keyRaw);
+  var pt = await aesDecrypt(key, legacyBlob.dataIv, legacyBlob.data);
+  return sanitizeVaultData(JSON.parse(dec.decode(pt)));
+}
+
+function canShareFiles(){
   try {
-    blob = parseBackup(raw);
-    storeBlob();
-    vault = null; vaultKey = null; vaultKeyRaw = null;
-    prfUnavailable = false;
-    closeSheet();
-    hideSkeleton();
-    haptic("success");
-    toast(t("imported"));
-    enterUnlock();
+    return !!(navigator.share && navigator.canShare &&
+      navigator.canShare({ files:[new File([new Uint8Array([0])],
+        "share-vault-backup.vault", { type:"application/octet-stream" })] }));
+  } catch(e){ return false; }
+}
+function openExportSheet(){
+  if (!vault) return;
+  haptic("tap");
+  openSheet(sheetHead(t("exportTitle")) +
+    '<p class="muted" style="margin:4px 0 0">' + esc(t("exportIntro")) + "</p>" +
+    '<label class="fl" for="expPw">' + esc(t("masterPw")) + "</label>" +
+    '<div class="pwwrap"><input class="inp" id="expPw" type="password" autocomplete="current-password">' +
+    '<button class="iconbtn eye" type="button" data-act="eye" data-target="expPw" aria-label="' +
+    esc(t("show")) + '">' + I.eye + "</button></div>" +
+    '<div class="err" id="expErr"></div>' +
+    '<div class="rowbtns"><button class="btn primary" data-act="exportDownload">' +
+      I.download + esc(t("exportDownload")) + "</button>" +
+    (canShareFiles()
+      ? '<button class="btn" data-act="exportShare">' + I.share + esc(t("exportShare")) + "</button>"
+      : "") +
+    "</div>" +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("cancel") + "</button></div>",
+    "export");
+  $("expPw").addEventListener("keydown", function(e){
+    if (e.key === "Enter") ACTIONS.exportDownload();
+  });
+  setTimeout(function(){ var n = $("expPw"); if (n) n.focus(); }, 60);
+}
+/* Verify the entered password really is the master password (unwrap
+   check) before encrypting the export with it — otherwise a typo
+   would produce a backup nobody can open. */
+async function buildExportFile(password){
+  var kek = await deriveKey(password, unb64u(blob.salt), blob.iter || 600000);
+  await aesDecrypt(kek, blob.wrapIv, blob.wrappedKey); /* throws if wrong */
+  var bytes = await encodeVaultFile(password, vault);
+  var name = vaultFileName();
+  return { name:name,
+    file:new File([bytes], name, { type:"application/octet-stream" }) };
+}
+async function runExport(share){
+  if (!vault) return;
+  var pw = $("expPw") ? $("expPw").value : "";
+  var err = $("expErr");
+  if (err) err.textContent = "";
+  showSkeleton("app"); await nextPaint();
+  var built;
+  try {
+    built = await buildExportFile(pw);
   } catch(e){
     hideSkeleton();
+    if (err) err.textContent = t("errCurWrong");
+    haptic("fail");
+    return;
+  }
+  hideSkeleton();
+  if (share){
+    try {
+      await navigator.share({ files:[built.file], title:built.name });
+    } catch(e){
+      if (e && e.name === "AbortError") return; /* user closed share sheet */
+      /* share failed — fall through to download so the backup exists */
+      downloadExportFile(built);
+    }
+  } else {
+    downloadExportFile(built);
+  }
+  haptic("success");
+  toast(t("exported"));
+  closeSheet();
+}
+function downloadExportFile(built){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(built.file);
+  a.download = built.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+
+function readBackupFileBytes(file){
+  if (file.arrayBuffer) return file.arrayBuffer().then(function(b){ return new Uint8Array(b); });
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onload = function(){ resolve(new Uint8Array(reader.result)); };
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+}
+async function handleBackupFile(file, errEl){
+  if (errEl) errEl.textContent = "";
+  if (file.size > 20 * 1024 * 1024){
+    if (errEl) errEl.textContent = t("backupTooBig");
+    haptic("fail"); return;
+  }
+  var bytes;
+  try { bytes = await readBackupFileBytes(file); }
+  catch(e){
     if (errEl) errEl.textContent = t("errImport");
+    haptic("fail"); return;
+  }
+  var pending = { fileName:file.name || "backup.vault", password:"",
+    data:null, exportedAt:null,
+    mode:(vault || blob) ? "merge" : "replace", dupMode:"skip", currentPw:"" };
+  try {
+    if (bytes.length >= 4 && bytes[0] === VAULT_MAGIC[0] &&
+        bytes[1] === VAULT_MAGIC[1] && bytes[2] === VAULT_MAGIC[2] &&
+        bytes[3] === VAULT_MAGIC[3]){
+      parseVaultHeader(bytes); /* validate before asking for a password */
+      pending.kind = "vault"; pending.bytes = bytes;
+    } else {
+      var legacy = parseLegacyBackup(dec.decode(bytes));
+      pending.kind = "json"; pending.legacyBlob = legacy.blob;
+      pending.exportedAt = legacy.exportedAt;
+    }
+  } catch(e){
+    if (errEl) errEl.textContent = t("errImport");
+    haptic("fail"); return;
+  }
+  pendingBackupImport = pending;
+  haptic("tap");
+  openBackupPasswordSheet();
+}
+function openBackupPasswordSheet(){
+  var p = pendingBackupImport;
+  if (!p) return;
+  openSheet(sheetHead(t("backupPwTitle")) +
+    '<p class="muted" style="margin:4px 0 0">' +
+      esc(t("backupPwBody", { file:p.fileName })) + "</p>" +
+    '<label class="fl" for="bkPw">' + esc(t("masterPw")) + "</label>" +
+    '<div class="pwwrap"><input class="inp" id="bkPw" type="password" autocomplete="current-password">' +
+    '<button class="iconbtn eye" type="button" data-act="eye" data-target="bkPw" aria-label="' +
+    esc(t("show")) + '">' + I.eye + "</button></div>" +
+    '<div class="err" id="bkErr"></div>' +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("cancel") + "</button>" +
+    '<button class="btn primary" data-act="backupUnlock">' + I.lock +
+      esc(t("backupUnlockBtn")) + "</button></div>",
+    "backupImport");
+  $("bkPw").addEventListener("keydown", function(e){
+    if (e.key === "Enter") ACTIONS.backupUnlock();
+  });
+  setTimeout(function(){ var n = $("bkPw"); if (n) n.focus(); }, 60);
+}
+async function unlockPendingBackup(){
+  var p = pendingBackupImport;
+  if (!p) return;
+  var pw = $("bkPw") ? $("bkPw").value : "";
+  showSkeleton("auth"); await nextPaint();
+  try {
+    if (p.kind === "vault"){
+      var decoded = await decodeVaultFile(pw, p.bytes);
+      p.data = decoded.data; p.exportedAt = decoded.exportedAt;
+      p.bytes = null;
+    } else {
+      p.data = await decodeLegacyBackup(pw, p.legacyBlob);
+      p.legacyBlob = null;
+    }
+    p.password = pw;
+  } catch(e){
+    hideSkeleton();
+    var err = $("bkErr");
+    if (err) err.textContent = t("errBackupPw");
+    haptic("fail");
+    return;
+  }
+  hideSkeleton();
+  haptic("unlock");
+  openBackupPreviewSheet();
+}
+function backupSeg(act, options, current){
+  return '<div class="seg">' + options.map(function(o){
+    return '<button data-act="' + act + '" data-v="' + o[0] + '"' +
+      (current === o[0] ? ' class="on"' : "") + ">" + esc(t(o[1])) + "</button>";
+  }).join("") + "</div>";
+}
+function openBackupPreviewSheet(){
+  var p = pendingBackupImport;
+  if (!p || !p.data) return;
+  var hasVault = !!(vault || blob);
+  if (!hasVault) p.mode = "replace";
+  var when = p.exportedAt ? Date.parse(p.exportedAt) : NaN;
+  var meta = isNaN(when) ? p.fileName
+    : t("backupMeta", { file:p.fileName, when:fmtWhen(when) });
+  var counts = t("backupCounts", {
+    items:plural(p.data.items.length, "itemOne", "itemFew", "itemMany"),
+    shares:plural(p.data.shares.length, "shareOne", "shareFew", "shareMany") });
+  var dupLine = "";
+  if (p.mode === "merge"){
+    if (vault){
+      var dups = countBackupDuplicates(p.data, vault);
+      dupLine = dups === 0 ? t("backupDupNone")
+        : plural(dups, "backupDupOne", "backupDupFew", "backupDupMany");
+    } else dupLine = t("backupDupUnknown");
+  }
+  openSheet(sheetHead(t("backupPreviewTitle")) +
+    '<div class="kv">' +
+      kvRow(t("backup"), "<b>" + esc(meta) + "</b>", "") +
+      kvRow(t("accountsTitle"), esc(counts), "") +
+      (dupLine ? kvRow(t("backupDupLabel"), esc(dupLine), "") : "") +
+    "</div>" +
+    (hasVault
+      ? '<label class="fl">' + esc(t("backupModeLabel")) + "</label>" +
+        backupSeg("backupMode", [["merge","backupMerge"],["replace","backupReplace"]], p.mode) +
+        '<p class="muted small" style="margin:8px 0 0">' +
+          esc(t(p.mode === "merge" ? "backupMergeNote" : "backupReplaceNote")) + "</p>"
+      : '<div class="note">' + esc(t("backupCreateNote")) + "</div>") +
+    (hasVault && p.mode === "merge"
+      ? '<label class="fl">' + esc(t("backupDupLabel")) + "</label>" +
+        backupSeg("backupDup",
+          [["skip","backupDupSkip"],["update","backupDupUpdate"],["keep","backupDupKeep"]],
+          p.dupMode)
+      : "") +
+    (hasVault && p.mode === "merge" && !vault
+      ? '<label class="fl" for="bkCurPw">' + esc(t("backupCurrentPw")) + "</label>" +
+        '<input class="inp" id="bkCurPw" type="password" autocomplete="current-password" value="' +
+          esc(p.currentPw || "") + '">' +
+        '<p class="muted small" style="margin:8px 0 0">' + esc(t("backupCurrentPwNote")) + "</p>"
+      : "") +
+    '<div class="err" id="bkPreviewErr"></div>' +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("cancel") + "</button>" +
+    '<button class="btn primary" data-act="backupImportDo">' + I.upload +
+      esc(t("backupImportBtn")) + "</button></div>",
+    "backupImport");
+}
+function captureBackupCurrentPw(){
+  var p = pendingBackupImport, n = $("bkCurPw");
+  if (p && n) p.currentPw = n.value;
+}
+async function doBackupImport(){
+  var p = pendingBackupImport;
+  if (!p || !p.data) return;
+  captureBackupCurrentPw();
+  var err = $("bkPreviewErr");
+  if (err) err.textContent = "";
+  showSkeleton(p.mode === "merge" && vault ? "app" : "auth");
+  await nextPaint();
+  try {
+    if (p.mode === "merge" && (vault || blob)){
+      if (!vault) await unlockWithPassword(p.currentPw || ""); /* throws if wrong */
+      var result = mergeBackupData(vault, p.data, p.dupMode);
+      await saveVault();
+      pendingBackupImport = null;
+      closeSheet(); hideSkeleton();
+      state.query = "";
+      enterApp();
+      haptic("success");
+      toast(t("backupMerged", result));
+    } else {
+      /* replace / first vault: re-encrypt under the backup's password
+         as a fresh blob (no stale fingerprint wrap from elsewhere) */
+      await createVault(p.password, p.data);
+      vault = null; vaultKey = null; vaultKeyRaw = null;
+      prfUnavailable = false;
+      pendingBackupImport = null;
+      closeSheet(); hideSkeleton();
+      syncCounts();
+      haptic("success");
+      toast(t("imported"));
+      enterUnlock();
+    }
+  } catch(e){
+    hideSkeleton();
+    if (err) err.textContent = t("errWrong");
     haptic("fail");
   }
 }
@@ -2879,7 +3367,7 @@ var ACTIONS = {
     $("rcErr").textContent = ""; $("rcResult").innerHTML = "";
     showView("receiver");
   },
-  gotoImport: function(){ showView("import"); },
+  gotoImport: function(){ $("imErr").textContent = ""; showView("import"); },
   gotoHome: function(){
     pendingReceiver = null; pendingSave = false;
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -2959,7 +3447,6 @@ var ACTIONS = {
     n.textContent = hidden ? el.getAttribute("data-v") : "••••••••••";
     el.innerHTML = hidden ? I.eyeOff : I.eye;
   },
-  doImport: function(){ doImportText($("imText").value, $("imErr")); },
   addItem: function(){ haptic("tap"); openEditor(null); },
   detail: function(el){ haptic("tap"); openDetail(el.getAttribute("data-id")); },
   editItem: function(el){ haptic("tap"); openEditor(el.getAttribute("data-id")); },
@@ -3091,16 +3578,25 @@ var ACTIONS = {
     } catch(e){ $("cpErr").textContent = t("errCurWrong"); haptic("fail"); }
     finally { el.disabled = false; el.textContent = t("changeBtn"); }
   },
-  exportCopy: function(){ copyText(backupText(), false); },
-  exportFile: function(){
-    haptic("save");
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([backupText()], {type:"application/json"}));
-    a.download = "share-vault-backup.json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  exportFile: function(){ openExportSheet(); },
+  exportDownload: function(){ runExport(false); },
+  exportShare: function(){ runExport(true); },
+  backupUnlock: function(){ unlockPendingBackup(); },
+  backupMode: function(el){
+    if (!pendingBackupImport) return;
+    captureBackupCurrentPw();
+    pendingBackupImport.mode = el.getAttribute("data-v");
+    haptic("select");
+    openBackupPreviewSheet();
   },
-  importHere: function(){ doImportText($("setImText").value, $("setImErr")); },
+  backupDup: function(el){
+    if (!pendingBackupImport) return;
+    captureBackupCurrentPw();
+    pendingBackupImport.dupMode = el.getAttribute("data-v");
+    haptic("select");
+    openBackupPreviewSheet();
+  },
+  backupImportDo: function(){ doBackupImport(); },
   browserImport: function(){ haptic("tap"); openBrowserImport(); },
   browserSelectAll: function(){ setBrowserSelection(true); },
   browserSelectNone: function(){ setBrowserSelection(false); },
@@ -3190,6 +3686,7 @@ var ACTIONS = {
     } catch(e){}
     blob = null; vault = null; vaultKey = null; vaultKeyRaw = null;
     pendingBrowserImport = null;
+    pendingBackupImport = null;
     prfUnavailable = false;
     clearInterval(lockTimer); closeSheet(); syncCounts(); showView("setup");
     haptic("del"); toast(t("wiped"));
@@ -3217,8 +3714,8 @@ $("suPw").addEventListener("input", function(){
 });
 $("imFile").addEventListener("change", function(){
   var f = this.files && this.files[0];
-  if (!f) return;
-  f.text().then(function(txt){ $("imText").value = txt; });
+  this.value = "";
+  if (f) handleBackupFile(f, $("imErr"));
 });
 
 /* ---------- Sprout scope + init ---------- */
