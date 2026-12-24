@@ -320,6 +320,38 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
 .badge.shared{background:var(--nested)}
 .empty{text-align:center;padding:40px 16px;color:var(--muted);overflow-wrap:anywhere}
 .empty .serif{font-size:19px;color:var(--ink);display:block;margin-bottom:6px}
+.empty .btn{margin-top:16px}
+
+/* browser CSV import — export guides + preview picker */
+.howto{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.howto details{background:var(--nested);border:1px solid var(--hair);border-radius:14px;overflow:hidden}
+.howto summary{min-height:46px;display:flex;align-items:center;padding:10px 14px;
+  font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary::after{content:"›";margin-left:auto;color:var(--faint);font-size:19px;line-height:1;
+  transform:rotate(90deg);transition:transform .15s ease}
+.howto details[open] summary::after{transform:rotate(-90deg)}
+.howto details p{margin:0;padding:0 14px 13px;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.filebtn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.imp-summary{margin:0;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.imp-summary b{color:var(--ink)}
+.imp-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.imp-tools .btn{flex:1 1 132px}
+.imp-scroll{max-height:min(50dvh,520px);overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;margin-top:12px;border:1px solid var(--hair);
+  border-radius:16px;background:var(--card)}
+.imp-row{display:flex;align-items:center;gap:11px;min-height:60px;padding:10px 13px;cursor:pointer;min-width:0}
+.imp-row + .imp-row{border-top:1px solid var(--hair)}
+.imp-row:active{background:var(--nested)}
+.imp-row input{flex:none;width:21px;height:21px;accent-color:var(--ink);margin:0}
+.imp-row .avatar{width:38px;height:38px;border-radius:11px;font-size:16px}
+.imp-meta{flex:1 1 auto;min-width:0}
+.imp-svc{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;font-size:14.5px}
+.imp-svc>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-usr{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imp-row.is-dup .imp-svc>span:first-child{color:var(--muted)}
 
 /* auth screens */
 .auth{max-width:440px;margin:calc(26px + var(--safe-t)) auto 0;
@@ -783,10 +815,10 @@ sk:{
   importWarn:"Import prepíše trezor v tomto zariadení. Potom ho odomkneš hlavným heslom zo zálohy.",
   accountsTitle:"Účty, ktoré zdieľaš", searchPh:"Hľadať účet…",
   sharedTitle:"Kto má čo", sharedSub:"Prehľad zdieľaní na rotáciu hesiel.",
-  settingsTitle:"Nastavenia", settingsSub:"Zabezpečenie, záloha a vzhľad.",
+  settingsTitle:"Nastavenia", settingsSub:"Zabezpečenie, import, záloha a vzhľad.",
   tabAccounts:"Účty", tabShared:"Zdieľané", tabSettings:"Nastavenia",
   demo:"DEMO", sharedBadge:"zdieľané",
-  emptyTitle:"Zatiaľ nič", emptyBody:"Pridaj prvý účet tlačidlom +.",
+  emptyTitle:"Zatiaľ nič", emptyBody:"Pridaj prvý účet tlačidlom + alebo importuj heslá z prehliadača.",
   noResults:"Nič sa nenašlo pre „{q}“.",
   service:"Služba", username:"Používateľ / e-mail", password:"Heslo", url:"URL", notes:"Poznámka",
   copy:"Kopírovať", copied:"Skopírované", copiedClear:"Skopírované — o 20 s sa pokúsim schránku vyčistiť",
@@ -873,7 +905,36 @@ sk:{
   installIosStep2:"Vyber „Pridať na plochu“.", installIosStep3:"Klepni na „Pridať“.",
   installGotIt:"Rozumiem",
   updateReady:"Nová verzia je pripravená — prejaví sa pri ďalšom otvorení.",
-  updated:"Aktualizované {when}"
+  updated:"Aktualizované {when}",
+  browserImportTitle:"Import z prehliadača",
+  browserImportSub:"Načítaj heslá z CSV exportu prehliadača alebo správcu hesiel. Pred importom si vyberieš, čo sa uloží.",
+  browserImportBtn:"Importovať z prehliadača",
+  browserImportIntro:"Vyber CSV súbor exportovaný z Chrome, Edge, Firefoxu, Safari alebo Bitwardenu. Nič sa neposiela na server — súbor sa spracuje len v tomto zariadení.",
+  browserChooseCsv:"Vybrať CSV súbor",
+  browserHowChrome:"Chrome / Edge",
+  browserHowChromeBody:"Chrome: Nastavenia → Automatické dopĺňanie a heslá → Správca hesiel Google → Nastavenia → Exportovať heslá. Edge: Nastavenia → Profily → Heslá → ďalšie možnosti → Exportovať heslá.",
+  browserHowFirefox:"Firefox",
+  browserHowFirefoxBody:"Nastavenia → Súkromie a bezpečnosť → Uložené prihlásenia → ďalšie možnosti → Exportovať prihlásenia.",
+  browserHowSafari:"Safari",
+  browserHowSafariBody:"Safari → Nastavenia → Heslá → ďalšie možnosti → Exportovať heslá. Na iPhone/iPade exportuj z aplikácie Heslá, ak tú možnosť ponúka.",
+  browserHowBitwarden:"Bitwarden / 1Password",
+  browserHowBitwardenBody:"Bitwarden: Nástroje → Exportovať trezor → formát CSV. 1Password: Exportovať → CSV. Vyber nešifrovaný CSV export, inak ho trezor nevie prečítať.",
+  browserPlainWarn:"CSV je obyčajný text — každý, kto súbor otvorí, vidí všetky heslá. Po importe ho hneď zmaž aj z koša a priečinka na stiahnuté súbory.",
+  browserPreviewTitle:"Náhľad importu",
+  browserDetected:"Rozpoznaný formát: {source} · {file}",
+  browserFound:"{found} nájdených · {selected} vybraných",
+  browserSelectAll:"Vybrať všetko", browserSelectNone:"Zrušiť výber",
+  browserDuplicate:"duplikát",
+  browserDupNote:"Duplikáty voči trezoru alebo v samotnom súbore sú odznačené — zaškrtni ich len vtedy, ak ich chceš uložiť znova.",
+  browserSkippedOne:"1 neplatný riadok sa preskočil.",
+  browserSkippedFew:"{n} neplatné riadky sa preskočili.",
+  browserSkippedMany:"{n} neplatných riadkov sa preskočilo.",
+  browserImportSelected:"Importovať {n}",
+  browserImported:"Importované: {n}",
+  browserNoValid:"V súbore sa nenašli žiadne použiteľné heslá.",
+  browserBadFile:"Tento súbor sa nepodarilo prečítať ako CSV export hesiel. Skontroluj, či si vybral správny súbor.",
+  browserTooBig:"Súbor je príliš veľký na import hesiel.",
+  browserNoUsername:"bez používateľa"
 },
 en:{
   setupTitle:"Create your vault", setupLede:"Passwords for accounts you share with people you know — encrypted only on this device. No account, no server.",
@@ -902,10 +963,10 @@ en:{
   importWarn:"Importing overwrites the vault on this device. You then unlock it with the backup's master password.",
   accountsTitle:"Accounts you share", searchPh:"Search accounts…",
   sharedTitle:"Who has what", sharedSub:"Sharing overview for password rotation.",
-  settingsTitle:"Settings", settingsSub:"Security, backup and appearance.",
+  settingsTitle:"Settings", settingsSub:"Security, import, backup and appearance.",
   tabAccounts:"Accounts", tabShared:"Shared", tabSettings:"Settings",
   demo:"DEMO", sharedBadge:"shared",
-  emptyTitle:"Nothing yet", emptyBody:"Add your first account with the + button.",
+  emptyTitle:"Nothing yet", emptyBody:"Add your first account with the + button, or import passwords from your browser.",
   noResults:"Nothing found for “{q}”.",
   service:"Service", username:"Username / email", password:"Password", url:"URL", notes:"Note",
   copy:"Copy", copied:"Copied", copiedClear:"Copied — will try to clear clipboard in 20 s",
@@ -992,7 +1053,36 @@ en:{
   installIosStep2:"Choose “Add to Home Screen”.", installIosStep3:"Tap “Add”.",
   installGotIt:"Got it",
   updateReady:"A new version is ready — it takes effect next time you open the vault.",
-  updated:"Updated {when}"
+  updated:"Updated {when}",
+  browserImportTitle:"Import from browser",
+  browserImportSub:"Load passwords from a CSV export from your browser or password manager. You choose what gets saved before importing.",
+  browserImportBtn:"Import from browser",
+  browserImportIntro:"Pick a CSV file exported from Chrome, Edge, Firefox, Safari or Bitwarden. Nothing is sent to a server — the file is processed only on this device.",
+  browserChooseCsv:"Choose CSV file",
+  browserHowChrome:"Chrome / Edge",
+  browserHowChromeBody:"Chrome: Settings → Autofill and passwords → Google Password Manager → Settings → Export passwords. Edge: Settings → Profiles → Passwords → more options → Export passwords.",
+  browserHowFirefox:"Firefox",
+  browserHowFirefoxBody:"Settings → Privacy & Security → Saved logins → more options → Export logins.",
+  browserHowSafari:"Safari",
+  browserHowSafariBody:"Safari → Settings → Passwords → more options → Export passwords. On iPhone/iPad, export from the Passwords app if it offers that option.",
+  browserHowBitwarden:"Bitwarden / 1Password",
+  browserHowBitwardenBody:"Bitwarden: Tools → Export vault → CSV format. 1Password: Export → CSV. Choose the unencrypted CSV export, otherwise the vault cannot read it.",
+  browserPlainWarn:"A CSV is plain text — anyone who opens the file can see every password. Delete it right after importing, including from Trash and your downloads folder.",
+  browserPreviewTitle:"Import preview",
+  browserDetected:"Detected format: {source} · {file}",
+  browserFound:"{found} found · {selected} selected",
+  browserSelectAll:"Select all", browserSelectNone:"Select none",
+  browserDuplicate:"duplicate",
+  browserDupNote:"Duplicates against your vault or within the file are unchecked — tick them only if you want to save them again.",
+  browserSkippedOne:"1 invalid row was skipped.",
+  browserSkippedFew:"{n} invalid rows were skipped.",
+  browserSkippedMany:"{n} invalid rows were skipped.",
+  browserImportSelected:"Import {n}",
+  browserImported:"Imported {n}",
+  browserNoValid:"No usable passwords were found in this file.",
+  browserBadFile:"This file could not be read as a password CSV export. Check that you picked the right file.",
+  browserTooBig:"This file is too large for a password import.",
+  browserNoUsername:"no username"
 }};
 function t(key, vars){
   var s = (STR[state.lang] && STR[state.lang][key]) || STR.sk[key] || key;
@@ -1550,6 +1640,7 @@ function lockNow(auto){
   haptic("lock");
   vault = null; vaultKey = null; vaultKeyRaw = null;
   pendingReceiver = null; pendingSave = false;
+  pendingBrowserImport = null;
   clearInterval(lockTimer);
   closeSheet();
   syncCounts();
@@ -1598,7 +1689,9 @@ function renderItems(){
   if (!items.length){
     box.innerHTML = '<div class="empty"><span class="serif">' +
       esc(q ? t("noResults", {q:state.query}) : t("emptyTitle")) + "</span>" +
-      (q ? "" : esc(t("emptyBody"))) + "</div>";
+      (q ? "" : esc(t("emptyBody")) +
+        '<br><button class="btn" data-act="browserImport">' + I.upload +
+        esc(t("browserImportBtn")) + "</button>") + "</div>";
     return;
   }
   box.innerHTML = items.map(function(it, i){
@@ -1784,6 +1877,10 @@ function renderSettings(){
       '<div class="err" id="cpErr"></div>' +
       '<div class="rowbtns"><button class="btn primary" data-act="changePw">' + t("changeBtn") + "</button></div></div>" +
 
+    '<div class="card"><h2>' + t("browserImportTitle") + '</h2><p class="sub">' + t("browserImportSub") + "</p>" +
+      '<div class="rowbtns"><button class="btn" data-act="browserImport">' + I.upload +
+      t("browserImportBtn") + "</button></div></div>" +
+
     '<div class="card"><h2>' + t("backup") + '</h2><p class="sub">' + t("backupSub") + "</p>" +
       '<div class="rowbtns"><button class="btn" data-act="exportFile">' + I.download + t("exportFile") + "</button>" +
       '<button class="btn" data-act="exportCopy">' + I.copy + t("exportCopy") + "</button></div>" +
@@ -1807,6 +1904,8 @@ function openSheet(html, kind){
 }
 function closeSheet(){
   var was = sheetKind; sheetKind = null;
+  if (was === "browserImport" || was === "browserPreview")
+    pendingBrowserImport = null; /* drop parsed plaintext */
   $("overlay").classList.remove("open");
   /* closing the install sheet any way (X, Not now, backdrop, Esc)
      counts as a dismissal, remembered for 30 days — unless the
@@ -2115,6 +2214,291 @@ async function doImportText(raw, errEl){
     haptic("fail");
   }
 }
+
+/* ---------- browser CSV import ----------
+   Chrome/Edge, Firefox, Safari, Bitwarden (and 1Password) all export
+   passwords as plaintext CSV with slightly different headers. The file
+   is parsed locally, previewed with duplicates unchecked, and only the
+   selected rows are encrypted into the vault. Pending plaintext lives
+   in memory only and is dropped when the sheet closes or vault locks. */
+var pendingBrowserImport = null;
+
+/* browser-import-parser:start (pure — exercised by sample-CSV tests) */
+function detectCsvDelimiter(text){
+  var line = String(text || "").split(/\r\n|\r|\n/, 1)[0] || "";
+  var counts = { ",":0, ";":0, "\t":0 }, inQuotes = false;
+  for (var i = 0; i < line.length; i++){
+    var c = line[i];
+    if (c === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && counts.hasOwnProperty(c)) counts[c]++;
+  }
+  if (counts[";"] > counts[","] && counts[";"] >= counts["\t"]) return ";";
+  if (counts["\t"] > counts[","]) return "\t";
+  return ",";
+}
+function parseCsvRows(text){
+  var src = String(text == null ? "" : text).replace(/^\uFEFF/, "");
+  var delimiter = detectCsvDelimiter(src);
+  var rows = [], row = [], field = "", inQuotes = false;
+  for (var i = 0; i < src.length; i++){
+    var c = src[i];
+    if (inQuotes){
+      if (c === '"'){
+        if (src[i + 1] === '"'){ field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"' && field === ""){
+      inQuotes = true;
+    } else if (c === delimiter){
+      row.push(field); field = "";
+    } else if (c === "\r" || c === "\n"){
+      row.push(field); field = "";
+      rows.push(row); row = [];
+      if (c === "\r" && src[i + 1] === "\n") i++;
+    } else field += c;
+  }
+  if (inQuotes) throw new Error("unterminated quoted field");
+  if (field !== "" || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+function normalizeCsvHeader(h){
+  return String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+var CSV_FIELD_ALIASES = {
+  name:"service", title:"service", account:"service", service:"service",
+  item:"service", itemname:"service",
+  url:"url", urls:"url", website:"url", weburl:"url", site:"url",
+  loginuri:"url", loginuris:"url", loginurl:"url", hostname:"url",
+  username:"username", user:"username", loginusername:"username",
+  login:"username", email:"username", userid:"username",
+  password:"password", loginpassword:"password", pass:"password",
+  note:"notes", notes:"notes", comment:"notes", comments:"notes",
+  extra:"notes", description:"notes",
+  type:"type", itemtype:"type",
+  totp:"totp", logintotp:"totp", otpauth:"totp", otp:"totp"
+};
+function detectCsvSource(headers){
+  function has(h){ return headers.indexOf(h) >= 0; }
+  if (has("loginuri") || has("loginusername") || (has("folder") && has("favorite")))
+    return "Bitwarden";
+  if (has("httprealm") || has("formactionorigin") || has("timecreated") || has("guid"))
+    return "Firefox";
+  if (has("title") && (has("tags") || has("type"))) return "1Password";
+  if (has("otpauth") || (has("title") && has("notes"))) return "Safari";
+  if (has("name") && has("note")) return "Chrome / Edge";
+  if (has("name") && has("url") && has("username")) return "Chrome / Edge";
+  return "CSV";
+}
+function cleanImportUrl(u){
+  var s = String(u || "").trim();
+  if (!s) return "";
+  s = s.split(/\r\n|\r|\n/).map(function(x){ return x.trim(); })
+       .filter(function(x){ return x; })[0] || "";
+  var multi = s.match(/^(.+?)[,;]\s*(?:https?:\/\/|androidapp:\/\/)/i);
+  if (multi) s = multi[1].trim();
+  return s;
+}
+function serviceFromUrl(u){
+  var s = cleanImportUrl(u);
+  if (!s) return "";
+  var app = s.match(/^androidapp:\/\/([^/]+)/i);
+  if (app) return app[1].split(".").pop() || app[1];
+  try {
+    var parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : "https://" + s);
+    return parsed.hostname.replace(/^www\./i, "");
+  } catch(e){ return ""; }
+}
+function parseBrowserCsv(text){
+  var rows = parseCsvRows(text).filter(function(r){
+    return r.some(function(c){ return String(c).trim() !== ""; });
+  });
+  if (!rows.length) throw new Error("empty csv");
+  var headers = rows[0].map(normalizeCsvHeader);
+  var col = {};
+  headers.forEach(function(h, i){
+    var field = CSV_FIELD_ALIASES[h];
+    if (field && col[field] === undefined) col[field] = i;
+  });
+  if (col.password === undefined ||
+      (col.service === undefined && col.url === undefined && col.username === undefined))
+    throw new Error("unrecognised csv headers");
+  var items = [], skipped = 0;
+  rows.slice(1).forEach(function(r){
+    function get(field){
+      return col[field] === undefined ? "" : String(r[col[field]] == null ? "" : r[col[field]]);
+    }
+    var type = get("type").trim().toLowerCase().replace(/[^a-z]/g, "");
+    if (type && ["login","password","loginitem"].indexOf(type) < 0){ skipped++; return; }
+    var url = cleanImportUrl(get("url"));
+    var service = get("service").trim() || serviceFromUrl(url);
+    var password = get("password"); /* preserved exactly, spaces included */
+    if (!service || !password.trim()){ skipped++; return; }
+    var notes = get("notes").trim();
+    var totp = get("totp").trim();
+    if (totp) notes = (notes ? notes + "\n" : "") + "TOTP: " + totp;
+    items.push({ service:service, username:get("username").trim(),
+                 password:password, url:url, notes:notes });
+  });
+  return { source:detectCsvSource(headers), items:items, skipped:skipped };
+}
+function normImportText(s){
+  return String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+function importHostKey(u){
+  var host = serviceFromUrl(u);
+  return host ? host.toLowerCase()
+    : normImportText(u).replace(/^[a-z][a-z0-9+.-]*:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+}
+function isImportDuplicate(candidate, existing){
+  var user = normImportText(candidate.username);
+  var svc = normImportText(candidate.service);
+  var host = importHostKey(candidate.url);
+  return (existing || []).some(function(it){
+    if (normImportText(it.username) !== user) return false;
+    if (svc && normImportText(it.service) === svc) return true;
+    var otherHost = importHostKey(it.url);
+    return !!(host && otherHost && host === otherHost);
+  });
+}
+/* browser-import-parser:end */
+
+function openBrowserImport(){
+  if (!vault) return;
+  pendingBrowserImport = null;
+  function guide(titleKey, bodyKey){
+    return "<details><summary>" + esc(t(titleKey)) + "</summary><p>" +
+      esc(t(bodyKey)) + "</p></details>";
+  }
+  openSheet(sheetHead(t("browserImportTitle")) +
+    '<p class="muted" style="margin:0">' + esc(t("browserImportIntro")) + "</p>" +
+    '<div class="howto">' +
+      guide("browserHowChrome", "browserHowChromeBody") +
+      guide("browserHowFirefox", "browserHowFirefoxBody") +
+      guide("browserHowSafari", "browserHowSafariBody") +
+      guide("browserHowBitwarden", "browserHowBitwardenBody") +
+    "</div>" +
+    '<div class="err" id="browserImportErr"></div>' +
+    '<div class="rowbtns"><label class="btn primary filebtn">' + I.upload +
+      "<span>" + esc(t("browserChooseCsv")) + "</span>" +
+      '<input type="file" id="browserCsvFile" accept=".csv,text/csv,application/csv,text/plain" aria-label="' +
+      esc(t("browserChooseCsv")) + '"></label></div>' +
+    '<div class="note">' + esc(t("browserPlainWarn")) + "</div>" +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("cancel") + "</button></div>",
+    "browserImport");
+  $("browserCsvFile").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (f) handleBrowserCsvFile(f);
+  });
+}
+function readCsvFileText(file){
+  function decode(buf){
+    var bytes = new Uint8Array(buf);
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE)
+      return new TextDecoder("utf-16le").decode(bytes);
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF)
+      return new TextDecoder("utf-16be").decode(bytes);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  if (file.arrayBuffer) return file.arrayBuffer().then(decode);
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onload = function(){ resolve(decode(reader.result)); };
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+}
+async function handleBrowserCsvFile(file){
+  var err = $("browserImportErr");
+  if (err) err.textContent = "";
+  if (file.size > 20 * 1024 * 1024){
+    if (err) err.textContent = t("browserTooBig");
+    haptic("fail"); return;
+  }
+  await nextPaint();
+  try {
+    var parsed = parseBrowserCsv(await readCsvFileText(file));
+    if (!vault) return; /* locked while the file picker was open */
+    if (!parsed.items.length){
+      if (err) err.textContent = t("browserNoValid");
+      haptic("fail"); return;
+    }
+    var seen = [];
+    parsed.items.forEach(function(it){
+      it.duplicate = isImportDuplicate(it, vault.items) || isImportDuplicate(it, seen);
+      it.selected = !it.duplicate;
+      seen.push(it);
+    });
+    pendingBrowserImport = { source:parsed.source, fileName:file.name || "CSV",
+      items:parsed.items, skipped:parsed.skipped };
+    haptic("select");
+    openBrowserPreview();
+  } catch(e){
+    if (err) err.textContent = t("browserBadFile");
+    haptic("fail");
+  }
+}
+function browserPreviewRowsHtml(){
+  return pendingBrowserImport.items.map(function(it, i){
+    var host = serviceFromUrl(it.url);
+    var sub = (it.username || t("browserNoUsername")) + (host ? " · " + host : "");
+    return '<label class="imp-row' + (it.duplicate ? " is-dup" : "") + '">' +
+      '<input type="checkbox" class="imp-check" data-idx="' + i + '"' +
+        (it.selected ? " checked" : "") + ' aria-label="' + esc(it.service) + '">' +
+      '<span class="avatar">' + esc((it.service || "?").charAt(0).toUpperCase()) + "</span>" +
+      '<span class="imp-meta"><span class="imp-svc"><span>' + esc(it.service) + "</span>" +
+        (it.duplicate ? '<span class="badge">' + esc(t("browserDuplicate")) + "</span>" : "") +
+      '</span><span class="imp-usr">' + esc(sub) + "</span></span></label>";
+  }).join("");
+}
+function updateBrowserPreviewUi(){
+  if (!pendingBrowserImport) return;
+  var selected = pendingBrowserImport.items.filter(function(it){ return it.selected; }).length;
+  var summary = $("impSummary");
+  if (summary) summary.textContent = t("browserFound", {
+    found:pendingBrowserImport.items.length, selected:selected });
+  var btn = $("impImportBtn");
+  if (btn){
+    btn.disabled = selected === 0;
+    btn.textContent = t("browserImportSelected", {n:selected});
+  }
+}
+function openBrowserPreview(){
+  var p = pendingBrowserImport;
+  if (!p) return;
+  var hasDup = p.items.some(function(it){ return it.duplicate; });
+  openSheet(sheetHead(t("browserPreviewTitle")) +
+    '<p class="imp-summary">' + esc(t("browserDetected", {source:p.source, file:p.fileName})) + "</p>" +
+    '<p class="imp-summary" id="impSummary" style="margin-top:4px"></p>' +
+    (p.skipped ? '<p class="imp-summary" style="margin-top:4px">' +
+      esc(plural(p.skipped, "browserSkippedOne", "browserSkippedFew", "browserSkippedMany")) + "</p>" : "") +
+    (hasDup ? '<p class="imp-summary" style="margin-top:4px">' + esc(t("browserDupNote")) + "</p>" : "") +
+    '<div class="imp-tools">' +
+      '<button class="btn sm" data-act="browserSelectAll">' + esc(t("browserSelectAll")) + "</button>" +
+      '<button class="btn sm" data-act="browserSelectNone">' + esc(t("browserSelectNone")) + "</button></div>" +
+    '<div class="imp-scroll">' + browserPreviewRowsHtml() + "</div>" +
+    '<div class="note">' + esc(t("browserPlainWarn")) + "</div>" +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("cancel") + "</button>" +
+    '<button class="btn primary" id="impImportBtn" data-act="browserImportDo"></button></div>',
+    "browserPreview");
+  updateBrowserPreviewUi();
+}
+function setBrowserSelection(all){
+  if (!pendingBrowserImport) return;
+  pendingBrowserImport.items.forEach(function(it){ it.selected = all; });
+  document.querySelectorAll(".imp-check").forEach(function(box){ box.checked = all; });
+  haptic("select");
+  updateBrowserPreviewUi();
+}
+document.addEventListener("change", function(e){
+  var box = e.target.closest ? e.target.closest(".imp-check") : null;
+  if (!box || !pendingBrowserImport) return;
+  var it = pendingBrowserImport.items[parseInt(box.getAttribute("data-idx"), 10)];
+  if (!it) return;
+  it.selected = box.checked;
+  haptic("tick");
+  updateBrowserPreviewUi();
+});
 
 /* ---------- WebAuthn PRF ---------- */
 async function prfEnable(fromPrompt){
@@ -2717,6 +3101,39 @@ var ACTIONS = {
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
   },
   importHere: function(){ doImportText($("setImText").value, $("setImErr")); },
+  browserImport: function(){ haptic("tap"); openBrowserImport(); },
+  browserSelectAll: function(){ setBrowserSelection(true); },
+  browserSelectNone: function(){ setBrowserSelection(false); },
+  browserImportDo: async function(el){
+    if (!vault || !pendingBrowserImport) return;
+    var selected = pendingBrowserImport.items.filter(function(it){ return it.selected; });
+    if (!selected.length) return;
+    el.disabled = true; el.textContent = t("working");
+    var addedIds = [];
+    try {
+      var now = Date.now();
+      selected.forEach(function(it){
+        var id = uid(); addedIds.push(id);
+        vault.items.push({ id:id, service:it.service, username:it.username,
+          password:it.password, url:it.url, notes:it.notes, updatedAt:now });
+      });
+      await saveVault(); /* encrypted with the vault key, like any item */
+      pendingBrowserImport = null;
+      closeSheet();
+      state.query = "";
+      go("items", true);
+      haptic("success");
+      toast(t("browserImported", {n:selected.length}));
+    } catch(e){
+      if (!vault) return;
+      vault.items = vault.items.filter(function(x){ return addedIds.indexOf(x.id) < 0; });
+      syncCounts();
+      el.disabled = false;
+      updateBrowserPreviewUi();
+      haptic("fail");
+      toast(t("browserBadFile"));
+    }
+  },
   ctxShare: function(el){ haptic("tap"); openShare(el.getAttribute("data-id")); },
   ctxEdit: function(el){ haptic("tap"); openEditor(el.getAttribute("data-id")); },
   ctxCopy: function(el){
@@ -2772,6 +3189,7 @@ var ACTIONS = {
       localStorage.removeItem("sv.firstShare");
     } catch(e){}
     blob = null; vault = null; vaultKey = null; vaultKeyRaw = null;
+    pendingBrowserImport = null;
     prfUnavailable = false;
     clearInterval(lockTimer); closeSheet(); syncCounts(); showView("setup");
     haptic("del"); toast(t("wiped"));
