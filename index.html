@@ -2,6 +2,15 @@
 <html lang="sk" data-theme="auto">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<!-- CSP: everything same-origin, no third-party code or requests at all.
+     Inline scripts are allow-listed by sha256 hash (recompute after any
+     script edit); inline styles stay 'unsafe-inline' because the sheet
+     templates use style attributes throughout. connect-src 'self' is
+     the exfiltration guard: even injected code could not POST secrets
+     to an attacker origin. frame-ancestors is header-only, so it is
+     omitted here (a meta copy would only log a console warning). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-c1+yjZ+MzNF1vYIAta0Z1hTHlqRxmIPPCCBLZQh2CKA=' 'sha256-QUkA2Cy/2qv0o6ndlTQGM+hiyAe/ZLJBITsqTN3wDd0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Passwords for accounts you share with people you know — encrypted only on this device. Share by link, no passphrase.">
@@ -136,9 +145,8 @@
   }
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<!-- No web fonts: zero third-party requests. System stacks below
+     approximate the old IBM Plex Sans/Serif/Mono pairing. -->
 <style>
 /* Amber tonal — black/white grey ladder. Nested surfaces step one tone
    away from their parent; no accent colour anywhere.
@@ -177,7 +185,7 @@ html{-webkit-text-size-adjust:100%}
 html,body{overflow-x:clip}
 body{
   margin:0;background:var(--bg);color:var(--ink);
-  font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.45;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.45;
   padding-bottom:calc(var(--safe-b) + 96px);
   overflow-wrap:break-word;
 }
@@ -185,8 +193,8 @@ button,input,select,textarea{font:inherit;color:inherit;min-width:0}
 button{cursor:pointer}
 svg{flex:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
-.serif{font-family:"IBM Plex Serif",Georgia,serif}
-.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.serif{font-family:ui-serif,Georgia,"Times New Roman",serif}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
 .wrap{max-width:680px;margin:0 auto;
   padding-left:max(var(--gutter),var(--safe-l));
@@ -238,7 +246,7 @@ body.app-open #view-app{
 
 /* compact plain header — no hero card */
 .pagehead{padding:22px 2px 12px}
-.pagehead h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:24px;font-weight:600;margin:0 0 2px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.pagehead h1{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:24px;font-weight:600;margin:0 0 2px;letter-spacing:-.01em;overflow-wrap:anywhere}
 .pagehead p{margin:0;color:var(--muted);font-size:13.5px}
 
 .card{background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:16px;min-width:0}
@@ -298,7 +306,7 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
 }
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .avatar{flex:none;width:42px;height:42px;border-radius:13px;background:var(--nested);border:1px solid var(--hair);
-  display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Serif",Georgia,serif;font-size:18px;font-weight:600}
+  display:flex;align-items:center;justify-content:center;font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:18px;font-weight:600}
 .item .meta{flex:1 1 auto;min-width:0;display:block}
 .item .svc{font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
 .item .usr{display:block;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -357,7 +365,7 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
 .auth{max-width:440px;margin:calc(26px + var(--safe-t)) auto 0;
   padding-left:max(var(--gutter),var(--safe-l));
   padding-right:max(var(--gutter),var(--safe-r))}
-.auth h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:27px;font-weight:600;margin:0 0 8px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.auth h1{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:27px;font-weight:600;margin:0 0 8px;letter-spacing:-.01em;overflow-wrap:anywhere}
 .auth .lede{color:var(--muted);margin:0 0 20px;font-size:15px}
 .authlinks{display:flex;justify-content:center;gap:4px;margin-top:14px;flex-wrap:wrap}
 .card .authlinks{margin-top:4px}
@@ -387,7 +395,7 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
 .installrow .x svg{width:15px;height:15px}
 /* install prompt sheet — tonal perks / iOS steps */
 .installhead{position:relative;text-align:center;margin-bottom:6px}
-.installhead h2{font-family:"IBM Plex Serif",Georgia,serif;font-size:21px;font-weight:600;
+.installhead h2{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:21px;font-weight:600;
   margin:0;padding:0 40px;overflow-wrap:anywhere}
 .installhead .x{position:absolute;right:0;top:0;width:40px;height:40px;border:0;background:transparent;
   color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
@@ -398,7 +406,7 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
   border:1px solid var(--hair);border-radius:14px;padding:11px 14px;font-size:14px;min-width:0}
 .installperks li>span,.installsteps li>span:last-child{min-width:0;overflow-wrap:anywhere}
 .installperks svg{width:16px;height:16px;color:var(--muted)}
-.installsteps .n{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;
+.installsteps .n{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600;
   color:var(--muted);flex:none}
 .installsteps svg{width:16px;height:16px;vertical-align:-3px;margin:0 2px}
 .strength{height:5px;border-radius:99px;background:var(--nested2);margin-top:8px;overflow:hidden}
@@ -437,7 +445,7 @@ a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
 .overlay.open .sheet{transform:none}
 .grab{width:40px;height:5px;border-radius:99px;background:var(--nested2);margin:4px auto 14px}
 .sheethead{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
-.sheethead h2{font-family:"IBM Plex Serif",Georgia,serif;font-size:21px;font-weight:600;margin:0;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.sheethead h2{font-family:ui-serif,Georgia,"Times New Roman",serif;font-size:21px;font-weight:600;margin:0;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .sheethead .x{flex:none;width:40px;height:40px;border:0;background:transparent;color:var(--muted);
   display:flex;align-items:center;justify-content:center}
 .sheethead .x svg{width:16px;height:16px}
@@ -485,7 +493,7 @@ a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
   font-size:13.5px;font-weight:600;z-index:2;color:#fff;mix-blend-mode:difference}
 .amber-capsule-icon-box{display:flex;align-items:center;gap:10px;min-width:0}
 .amber-capsule-icon-box svg{width:16px;height:16px;flex:none}
-.amber-capsule-readout{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;font-weight:500;flex:none}
+.amber-capsule-readout{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;font-weight:500;flex:none}
 @media (forced-colors:active){.amber-capsule-layer{color:CanvasText;mix-blend-mode:normal}}
 .switch{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);min-height:40px;cursor:pointer;flex:none}
 .switch input{width:20px;height:20px;accent-color:var(--ink);flex:none}
@@ -505,6 +513,24 @@ a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .hidden{display:none !important}
+
+/* privacy veil — opaque cover while the page is hidden/backgrounded,
+   so app-switcher snapshots and shoulder-surfers never see secrets.
+   Backdrop blur softens the edge if a snapshot catches the fade. */
+.privacy-veil{
+  position:fixed;inset:0;z-index:90;background:var(--bg);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  color:var(--muted);font-size:14px;font-weight:500;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .12s ease,visibility 0s linear .12s;
+}
+.privacy-veil svg{width:34px;height:34px}
+body.privacy-hidden .privacy-veil{
+  opacity:1;visibility:visible;pointer-events:auto;
+  transition:opacity .12s ease;
+}
+@media (prefers-reduced-motion:reduce){.privacy-veil{transition:none}}
 
 /* live expiry countdown */
 .countdown-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 0;font-size:14px}
@@ -745,6 +771,7 @@ a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
 <div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="skel-overlay hidden" id="skelOverlay" role="status" aria-label="Loading"></div>
 <div class="toast" id="toast"></div>
+<div class="privacy-veil" id="privacyVeil" aria-hidden="true"><span data-icon="lock"></span><span data:text="t('privacyVeil')"></span></div>
 
 <script>
 "use strict";
@@ -807,7 +834,7 @@ sk:{
   recvLedeLink:"Niekto ti zdieľa tento účet. Údaje sú nižšie, nič netreba zadávať.",
   package:"Zdieľaný odkaz", passphrase:"Jednorazová fráza (len pre staré balíčky)", openPackage:"Otvoriť",
   recvNeedPhrase:"Toto je starý balíček — zadaj aj jednorazovú frázu.",
-  recvNote:"Poctivo: kto má tento odkaz, otvorí ho až do expirácie — jednorazové zobrazenie sa nedá vynútiť. Kľúč je v časti odkazu za #, ktorá sa neposiela na server. Keď prístup skončí, odosielateľ má heslo rotovať.",
+  recvNote:"Poctivo: kto má tento odkaz, otvorí ho až do expirácie — jednorazové zobrazenie sa nedá vynútiť a odkaz je samotný kľúč. Neprilepuj ho do AI chatov ani na verejné miesta. Kľúč je v časti odkazu za #, ktorá sa neposiela na server a po otvorení sa z adresného riadku zmaže. Keď prístup skončí, odosielateľ má heslo rotovať.",
   importTitle:"Import zálohy", importLede:"Vyber súbor zálohy (.vault). Je to šifrovaný súbor — otvorí sa len tu, po zadaní hlavného hesla zo zálohy. Staré JSON zálohy fungujú tiež.",
   chooseBackupFile:"Vybrať súbor zálohy",
   importWarn:"Po odomknutí zálohy uvidíš náhľad a vyberieš si, či sa zlúči s trezorom v tomto zariadení, alebo ho nahradí.",
@@ -834,7 +861,9 @@ sk:{
   shareResultTitle:"Odkaz je hotový",
   shareLinkIntro:"Pošli tento odkaz príjemcovi. Otvorí sa mu účet hneď, bez frázy.",
   copyLink:"Kopírovať odkaz", copiedLink:"Odkaz skopírovaný", nativeShare:"Zdieľať odkaz…",
-  shareHonest:"Odkaz expiruje {when}. Kto ho má, otvorí ho až do expirácie — jednorazové zobrazenie sa nedá vynútiť, tak ho pošli len tomu, komu veríš. Keď prístup skončí, heslo rotuj.",
+  shareHonest:"Odkaz expiruje {when}. Odkaz je samotný kľúč: kto ho má, otvorí ho až do expirácie — jednorazové zobrazenie sa nedá vynútiť. Neprilepuj ho do AI chatov ani na verejné miesta, pošli ho len tomu, komu veríš. Keď prístup skončí, heslo rotuj.",
+  shareWarn:"Odkaz = kľúč: kto ho má, otvorí účet bez frázy. Neprilepuj ho do AI chatov ani na verejné miesta — pošli ho len človeku, ktorému veríš.",
+  privacyVeil:"Trezor je skrytý",
   done:"Hotovo", expires:"expiruje {when}", expired:"expirované",
   expiresIn:"Expiruje o {left}", loading:"Načítavam…", unlocking:"Odomykám…",
   recvExpired:"Tento odkaz už expiroval ({when}). Požiadaj odosielateľa o nový.",
@@ -982,7 +1011,7 @@ en:{
   recvLedeLink:"Someone shared this account with you. The details are below, nothing to type.",
   package:"Share link", passphrase:"One-time passphrase (old packages only)", openPackage:"Open",
   recvNeedPhrase:"This is an old package — enter its one-time passphrase too.",
-  recvNote:"Honestly: anyone with this link can open it until expiry — one-time viewing cannot be enforced. The key sits in the part of the link after #, which is never sent to a server. When access ends, the sender should rotate the password.",
+  recvNote:"Honestly: anyone with this link can open it until expiry — one-time viewing cannot be enforced, and the link itself is the key. Don't paste it into AI chats or public places. The key sits in the part of the link after #, which is never sent to a server and is scrubbed from the address bar once opened. When access ends, the sender should rotate the password.",
   importTitle:"Import backup", importLede:"Pick a backup file (.vault). It is an encrypted file — it only opens here, after you enter the backup's master password. Old JSON backups work too.",
   chooseBackupFile:"Choose backup file",
   importWarn:"After unlocking the backup you will see a preview and choose whether it merges with the vault on this device or replaces it.",
@@ -1009,7 +1038,9 @@ en:{
   shareResultTitle:"Link ready",
   shareLinkIntro:"Send this link to the recipient. The account opens right away, no passphrase.",
   copyLink:"Copy link", copiedLink:"Link copied", nativeShare:"Share link…",
-  shareHonest:"The link expires {when}. Anyone who has it can open it until expiry — one-time viewing cannot be enforced, so send it only to someone you trust. Rotate the password when access ends.",
+  shareHonest:"The link expires {when}. The link itself is the key: anyone who has it can open it until expiry — one-time viewing cannot be enforced. Don't paste it into AI chats or public places; send it only to someone you trust. Rotate the password when access ends.",
+  shareWarn:"The link is the key: anyone who has it opens the account, no passphrase. Don't paste it into AI chats or public places — send it only to someone you trust.",
+  privacyVeil:"Vault hidden",
   done:"Done", expires:"expires {when}", expired:"expired",
   expiresIn:"Expires in {left}", loading:"Loading…", unlocking:"Unlocking…",
   recvExpired:"This link has expired ({when}). Ask the sender for a new one.",
@@ -1417,18 +1448,40 @@ function nextPaint(){
 }
 
 var clipTimer = null;
+var clipSensitivePending = false; /* we put a secret on the clipboard */
+var clipClearAt = 0;
+function clearClipboardNow(announce){
+  if (!clipSensitivePending) return;
+  clearTimeout(clipTimer); clipTimer = null;
+  if (!(navigator.clipboard && navigator.clipboard.writeText)){
+    clipSensitivePending = false; return;
+  }
+  /* Attempt even while hidden (lock/hide). Browsers usually reject
+     clipboard writes from an unfocused page, so a failed attempt
+     keeps the pending flag: the clear retries on return instead of
+     silently giving up, and copy-then-paste in another app still
+     works in the meantime. */
+  navigator.clipboard.writeText("").then(
+    function(){
+      clipSensitivePending = false;
+      if (announce) toast(t("clipCleared"));
+    },
+    function(){
+      if (announce && !document.hidden) toast(t("clipFail"));
+      if (!document.hidden) scheduleClipboardClear();
+    });
+}
+function scheduleClipboardClear(){
+  clipSensitivePending = true;
+  clipClearAt = Date.now() + 20000;
+  clearTimeout(clipTimer);
+  clipTimer = setTimeout(function(){ clearClipboardNow(true); }, 20000);
+}
 function copyText(text, sensitive){
   function done(){
     haptic("copy");
     toast(sensitive ? t("copiedClear") : t("copied"));
-    if (sensitive){
-      clearTimeout(clipTimer);
-      clipTimer = setTimeout(function(){
-        if (navigator.clipboard && navigator.clipboard.writeText)
-          navigator.clipboard.writeText("").then(function(){ toast(t("clipCleared")); },
-            function(){ toast(t("clipFail")); });
-      }, 20000);
-    }
+    if (sensitive) scheduleClipboardClear();
   }
   if (navigator.clipboard && navigator.clipboard.writeText)
     navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
@@ -1440,6 +1493,59 @@ function fallbackCopy(text){
   document.body.appendChild(ta); ta.select();
   try { document.execCommand("copy"); } catch(e){}
   ta.remove();
+}
+
+/* ---------- sensitive-data clearing ----------
+   JS strings cannot be truly wiped, so the honest version is: drop
+   references, empty every DOM node that held a secret, and attempt a
+   clipboard clear when we were the ones who put a secret there.
+   On hide (backgrounded): veil + password inputs + revealed secrets
+   masked + clipboard attempt — the vault itself stays unlocked until
+   auto-lock says otherwise. On lock: everything, keys included. */
+function scrubShareFragment(){
+  /* the #share= fragment IS the key — get it out of the address bar
+     and history as soon as the token is captured in memory */
+  try {
+    if (/#share=/.test(location.hash))
+      history.replaceState(null, "", location.pathname + location.search);
+  } catch(e){}
+}
+function clearPasswordInputs(){
+  document.querySelectorAll('input[type="password"]').forEach(function(n){ n.value = ""; });
+  /* eye-toggled fields are type=text right now — reset and clear them */
+  document.querySelectorAll("[data-act='eye']").forEach(function(btn){
+    var inp = $(btn.getAttribute("data-target"));
+    if (inp && inp.type === "text"){ inp.value = ""; inp.type = "password"; btn.innerHTML = I.eye; }
+  });
+  ["rcPkg","rcPhrase"].forEach(function(id){ var n = $(id); if (n) n.value = ""; });
+}
+function maskRevealedSecrets(){
+  detailShowPw = false;
+  ["detailPw","rcPw"].forEach(function(id){
+    var n = $(id); if (n) n.textContent = "••••••••••";
+  });
+  document.querySelectorAll("[data-act='toggleDetailPw'],[data-act='rcToggle']").forEach(function(btn){
+    btn.innerHTML = I.eye;
+  });
+}
+function clearSensitiveDom(){
+  hiddenDomSecrets = null;
+  clearPasswordInputs();
+  maskRevealedSecrets();
+  /* sheet (detail/editor/share link), receiver result (password also
+     rides in data-v attributes there) and the unlocked lists */
+  ["sheet","rcResult","itemList","sharedList","settingsBody"].forEach(function(id){
+    var n = $(id); if (n) n.innerHTML = "";
+  });
+  document.querySelectorAll("input,textarea").forEach(function(n){ n.value = ""; });
+  if (state.query) state.query = "";
+}
+function wipeKeyMaterial(){
+  if (vaultKeyRaw && vaultKeyRaw.fill) vaultKeyRaw.fill(0);
+  vault = null; vaultKey = null; vaultKeyRaw = null;
+  pendingReceiver = null; pendingSave = false;
+  pendingBrowserImport = null;
+  pendingBackupImport = null;
 }
 
 /* ---------- crypto ---------- */
@@ -1684,22 +1790,85 @@ var lastActivity = 0;
     }
   }, {passive:true});
 });
-document.addEventListener("visibilitychange", function(){
-  if (!document.hidden && state.view === "app" && lockDeadline && Date.now() >= lockDeadline)
-    lockNow(true);
-});
 function lockNow(auto){
   haptic("lock");
-  vault = null; vaultKey = null; vaultKeyRaw = null;
-  pendingReceiver = null; pendingSave = false;
-  pendingBrowserImport = null;
-  pendingBackupImport = null;
+  wipeKeyMaterial();
   clearInterval(lockTimer);
+  installQueued = false; installPendingBip = false;
   closeSheet();
+  clearSensitiveDom();
+  clearClipboardNow(false);
   syncCounts();
   if (blob) enterUnlock(); else showView("setup");
   if (auto) toast(t("locked"));
 }
+
+/* ---------- privacy veil + hide clearing ----------
+   Hidden/backgrounded: opaque veil over everything (app-switcher
+   snapshots), password inputs emptied, revealed passwords masked,
+   secret-bearing DOM removed (receiver result incl. its data-v
+   password attributes, share-link field, copy-button values) and a
+   clipboard clear attempted. What was stripped is restored on
+   return — the vault stays unlocked unless auto-lock expired while
+   away, in which case it locks before the veil lifts and nothing
+   is restored. */
+var hiddenDomSecrets = null; /* {stripped:[{el,v}], shareLink, receiver} */
+function stripDomSecrets(){
+  var stash = { stripped:[], shareLink:null, receiver:false };
+  document.querySelectorAll(
+    "[data-act='copyVal'],[data-act='copyValSens'],[data-act='rcToggle']"
+  ).forEach(function(el){
+    var v = el.getAttribute("data-v");
+    if (v){ stash.stripped.push({ el:el, v:v }); el.removeAttribute("data-v"); }
+  });
+  var link = $("shLink");
+  if (link && link.value){ stash.shareLink = link.value; link.value = ""; }
+  if (pendingReceiver && $("rcResult").innerHTML){
+    $("rcResult").innerHTML = "";
+    stash.receiver = true;
+  }
+  hiddenDomSecrets = stash;
+}
+function restoreDomSecrets(){
+  var stash = hiddenDomSecrets;
+  hiddenDomSecrets = null;
+  if (!stash) return;
+  stash.stripped.forEach(function(s){
+    if (s.el.isConnected) s.el.setAttribute("data-v", s.v);
+  });
+  var link = $("shLink");
+  if (stash.shareLink && link) link.value = stash.shareLink;
+  if (stash.receiver && pendingReceiver && state.view === "receiver")
+    renderReceiverResult(pendingReceiver);
+}
+function onPageHidden(){
+  document.body.classList.add("privacy-hidden");
+  clearPasswordInputs();
+  maskRevealedSecrets();
+  stripDomSecrets();
+  clearClipboardNow(false);
+}
+function onPageShown(){
+  if (state.view === "app" && lockDeadline && Date.now() >= lockDeadline){
+    hiddenDomSecrets = null;
+    lockNow(true);
+  } else {
+    restoreDomSecrets();
+    /* clipboard clear that failed while hidden is due now */
+    if (clipSensitivePending && Date.now() >= clipClearAt) clearClipboardNow(true);
+    else if (clipSensitivePending){
+      clearTimeout(clipTimer);
+      clipTimer = setTimeout(function(){ clearClipboardNow(true); },
+        Math.max(0, clipClearAt - Date.now()));
+    }
+  }
+  document.body.classList.remove("privacy-hidden");
+}
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden) onPageHidden(); else onPageShown();
+});
+window.addEventListener("pagehide", onPageHidden);
+window.addEventListener("pageshow", function(){ if (!document.hidden) onPageShown(); });
 
 /* ---------- live expiry countdowns ----------
    Every [data-exp] span ticks once a second wherever it sits:
@@ -1967,6 +2136,11 @@ function closeSheet(){
   if (was === "backupImport")
     pendingBackupImport = null; /* drop decrypted backup + its password */
   $("overlay").classList.remove("open");
+  /* once the closing transition ends, empty the sheet so secrets it
+     held (share link, editor password, revealed detail) leave the DOM */
+  setTimeout(function(){
+    if (!$("overlay").classList.contains("open")) $("sheet").innerHTML = "";
+  }, 420);
   /* closing the install sheet any way (X, Not now, backdrop, Esc)
      counts as a dismissal, remembered for 30 days — unless the
      install itself resolved it */
@@ -2110,6 +2284,7 @@ function openShare(id){
       '<button data-act="expiry" data-v="3600000">' + t("h1") + "</button>" +
       '<button data-act="expiry" data-v="86400000" class="on">' + t("h24") + "</button>" +
       '<button data-act="expiry" data-v="604800000">' + t("d7") + "</button></div>" +
+    '<div class="note">' + esc(t("shareWarn")) + "</div>" +
     '<div class="rowbtns"><button class="btn primary" data-act="createShare" data-id="' + it.id + '">' +
       I.share + t("createLink") + "</button></div>");
 }
@@ -2687,7 +2862,7 @@ async function doBackupImport(){
       /* replace / first vault: re-encrypt under the backup's password
          as a fresh blob (no stale fingerprint wrap from elsewhere) */
       await createVault(p.password, p.data);
-      vault = null; vaultKey = null; vaultKeyRaw = null;
+      wipeKeyMaterial(); clearSensitiveDom();
       prfUnavailable = false;
       pendingBackupImport = null;
       closeSheet(); hideSkeleton();
@@ -3111,7 +3286,7 @@ async function prfUnlock(auto){
   try {
     await prfUnlockCore(async function(){ showSkeleton("app"); await nextPaint(); });
     if (state.view !== "unlock"){
-      vault = null; vaultKey = null; vaultKeyRaw = null; hideSkeleton(); return;
+      wipeKeyMaterial(); clearSensitiveDom(); hideSkeleton(); return;
     }
     enterApp(); hideSkeleton(); haptic("unlock");
   } catch(e){
@@ -3228,7 +3403,7 @@ async function finishReceiverSave(mode){
   }
   await saveVault();
   pendingReceiver = null; pendingSave = false;
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  scrubShareFragment();
   closeSheet();
   enterApp();
   haptic("save");
@@ -3323,6 +3498,7 @@ function setReceiverMode(linkMode){
   $("rcLede").textContent = t(linkMode ? "recvLedeLink" : "recvLede");
 }
 async function openReceiverToken(token){
+  scrubShareFragment(); /* token captured — key leaves address bar/history */
   setReceiverMode(true);
   showView("receiver");
   $("rcErr").textContent = "";
@@ -3365,12 +3541,13 @@ var ACTIONS = {
     pendingReceiver = null; pendingSave = false;
     setReceiverMode(false);
     $("rcErr").textContent = ""; $("rcResult").innerHTML = "";
+    $("rcPkg").value = ""; $("rcPhrase").value = "";
     showView("receiver");
   },
   gotoImport: function(){ $("imErr").textContent = ""; showView("import"); },
   gotoHome: function(){
     pendingReceiver = null; pendingSave = false;
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    scrubShareFragment();
     if (blob) enterUnlock(); else showView("setup");
   },
   setup: async function(el){
@@ -3433,6 +3610,8 @@ var ACTIONS = {
         return;
       }
       renderReceiverResult(res.payload);
+      scrubShareFragment();
+      $("rcPkg").value = ""; $("rcPhrase").value = "";
       haptic("success");
     } catch(e){
       $("rcResult").innerHTML = "";
@@ -3466,7 +3645,7 @@ var ACTIONS = {
   copyField: function(el){ copyText($(el.getAttribute("data-target")).value, false); },
   copyLink: function(){
     var url = $("shLink").value;
-    function done(){ haptic("copy"); toast(t("copiedLink")); }
+    function done(){ haptic("copy"); toast(t("copiedLink")); scheduleClipboardClear(); }
     if (navigator.clipboard && navigator.clipboard.writeText)
       navigator.clipboard.writeText(url).then(done, function(){ fallbackCopy(url); done(); });
     else { fallbackCopy(url); done(); }
@@ -3684,11 +3863,12 @@ var ACTIONS = {
       localStorage.removeItem("sv.installPrompt");
       localStorage.removeItem("sv.firstShare");
     } catch(e){}
-    blob = null; vault = null; vaultKey = null; vaultKeyRaw = null;
-    pendingBrowserImport = null;
-    pendingBackupImport = null;
+    blob = null;
+    wipeKeyMaterial();
     prfUnavailable = false;
-    clearInterval(lockTimer); closeSheet(); syncCounts(); showView("setup");
+    clearInterval(lockTimer); closeSheet(); clearSensitiveDom();
+    clearClipboardNow(false);
+    syncCounts(); showView("setup");
     haptic("del"); toast(t("wiped"));
   }
 };
