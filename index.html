@@ -1,0 +1,2471 @@
+<!doctype html>
+<html lang="sk" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Passwords for accounts you share with people you know — encrypted only on this device. Share by link, no passphrase.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9e9eb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vault">
+<link rel="icon" href="data:,">
+<title>Share Vault</title>
+<script>
+/* ---------- PWA bootstrap ----------
+   Companion files (manifest.webmanifest, sw.js, icon-*.png,
+   icon.svg) live beside index.html when hosted for real
+   (e.g. GitHub Pages). They are probed before use, so the single-file
+   export and hosted previews — where they do not exist — degrade
+   silently: no manifest, no service worker, no console errors.
+   The install prompt is captured here, before the app script runs,
+   because beforeinstallprompt can fire early. */
+(function(){
+  var deferredPrompt = null, listeners = [];
+  function isStandalone(){
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+    } catch(e){ return false; }
+  }
+  function emit(){
+    document.documentElement.classList.toggle("is-standalone", isStandalone());
+    listeners.slice().forEach(function(fn){ try { fn(); } catch(e){} });
+  }
+  function syncThemeColor(){
+    var theme = "auto";
+    try { theme = localStorage.getItem("sv.theme") || "auto"; } catch(e){}
+    var dark = theme === "dark" ||
+      (theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var color = dark ? "#0a0a0c" : "#e9e9eb";
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
+      m.setAttribute("content", color);
+    });
+  }
+  window.SVPWA = {
+    isStandalone: isStandalone,
+    canInstall: function(){ return !!deferredPrompt && !isStandalone(); },
+    onChange: function(fn){ listeners.push(fn); },
+    syncThemeColor: syncThemeColor,
+    promptInstall: function(){
+      if (!deferredPrompt) return Promise.resolve("unavailable");
+      var promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      return promptEvent.prompt()
+        .then(function(){ return promptEvent.userChoice; })
+        .then(function(choice){ emit(); return choice && choice.outcome; })
+        .catch(function(){ emit(); return "dismissed"; });
+    }
+  };
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    emit();
+  });
+  window.addEventListener("appinstalled", function(){
+    deferredPrompt = null;
+    emit();
+    window.dispatchEvent(new Event("sv-installed"));
+  });
+  try {
+    window.matchMedia("(display-mode: standalone)").addEventListener("change", emit);
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeColor);
+  } catch(e){}
+  /* apply stored theme before first paint (app script re-applies it) */
+  try {
+    var stored = localStorage.getItem("sv.theme");
+    if (stored) document.documentElement.setAttribute("data-theme", stored);
+  } catch(e){}
+  syncThemeColor();
+  emit();
+
+  /* Installability and service workers only exist top-level; inside an
+     iframe (hosted preview, embed) skip probing entirely so the preview
+     stays free of failed-request noise. The Muse preview also serves
+     this page alone under /spaces/v2/…, where companion files cannot
+     exist beside it — skip probing there too. On real hosting
+     (GitHub Pages, own domain) neither guard applies. */
+  if (window.top !== window.self) return;
+  if (/\/spaces\/v2\//.test(window.location.pathname)) return;
+  if (!/^https?:$/.test(window.location.protocol) || !window.fetch) return;
+
+  /* Manifest + icons: link them only if the real files are beside us. */
+  fetch("manifest.webmanifest", { credentials:"same-origin" })
+    .then(function(res){ return res.ok ? res.clone().json() : null; })
+    .then(function(manifest){
+      if (!manifest || !manifest.icons) return;
+      var head = document.head;
+      var link = document.createElement("link");
+      link.rel = "manifest"; link.href = "manifest.webmanifest";
+      head.appendChild(link);
+      [["icon","icon.svg","192x192"],["apple-touch-icon","icon.svg",null]]
+        .forEach(function(spec){
+          var icon = document.createElement("link");
+          icon.rel = spec[0]; icon.href = spec[1]; icon.type = "image/png";
+          if (spec[2]) icon.sizes = spec[2];
+          head.appendChild(icon);
+        });
+    })
+    .catch(function(){ /* single-file / preview: no manifest, app still works */ });
+
+  /* Service worker: register only if sw.js is really served as JS
+     (guards previews and SPA-style fallbacks that return HTML). */
+  if ("serviceWorker" in navigator){
+    window.addEventListener("load", function(){
+      fetch("sw.js", { credentials:"same-origin" })
+        .then(function(res){
+          var type = res.headers.get("content-type") || "";
+          if (!res.ok || type.indexOf("javascript") < 0) return null;
+          return navigator.serviceWorker.register("sw.js");
+        })
+        .then(function(reg){
+          if (!reg) return;
+          reg.addEventListener("updatefound", function(){
+            var worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener("statechange", function(){
+              if (worker.state === "installed" && navigator.serviceWorker.controller)
+                window.dispatchEvent(new Event("sv-sw-update"));
+            });
+          });
+        })
+        .catch(function(){ /* offline shell unavailable here; app still works */ });
+    });
+  }
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Amber tonal — black/white grey ladder. Nested surfaces step one tone
+   away from their parent; no accent colour anywhere.
+   Mobile-first: base rules target ~360px phones; min-width queries
+   only widen paddings and restore side-by-side rows on larger screens. */
+:root{
+  --bg:#e9e9eb; --surface:#f4f4f5; --card:#ffffff; --nested:#efeff0; --nested2:#e2e2e4;
+  --ink:#121214; --muted:#5d5d62; --faint:#8b8b90; --hair:rgba(18,18,20,.10);
+  --glass:rgba(250,250,251,.72); --inv:#121214; --inv-ink:#f7f7f8;
+  --shadow:0 1px 2px rgba(18,18,20,.05),0 8px 24px rgba(18,18,20,.10),0 24px 64px rgba(18,18,20,.12);
+  --danger:#b3261e; --danger-bg:#b3261e; --danger-ink:#ffffff;
+  --gutter:14px;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
+[data-theme="dark"]{
+  --bg:#0a0a0c; --surface:#121214; --card:#1a1a1d; --nested:#232327; --nested2:#2e2e33;
+  --ink:#f2f2f3; --muted:#a6a6ab; --faint:#717178; --hair:rgba(255,255,255,.11);
+  --glass:rgba(24,24,27,.72); --inv:#f2f2f3; --inv-ink:#121214;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.45),0 24px 64px rgba(0,0,0,.5);
+  --danger:#f28b82; --danger-bg:#d32f2f; --danger-ink:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+  [data-theme="auto"]{
+    --bg:#0a0a0c; --surface:#121214; --card:#1a1a1d; --nested:#232327; --nested2:#2e2e33;
+    --ink:#f2f2f3; --muted:#a6a6ab; --faint:#717178; --hair:rgba(255,255,255,.11);
+    --glass:rgba(24,24,27,.72); --inv:#f2f2f3; --inv-ink:#121214;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.45),0 24px 64px rgba(0,0,0,.5);
+    --danger:#f28b82; --danger-bg:#d32f2f; --danger-ink:#ffffff;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{overflow-x:clip}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;line-height:1.45;
+  padding-bottom:calc(var(--safe-b) + 96px);
+  overflow-wrap:break-word;
+}
+button,input,select,textarea{font:inherit;color:inherit;min-width:0}
+button{cursor:pointer}
+svg{flex:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+.serif{font-family:"IBM Plex Serif",Georgia,serif}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+.wrap{max-width:680px;margin:0 auto;
+  padding-left:max(var(--gutter),var(--safe-l));
+  padding-right:max(var(--gutter),var(--safe-r))}
+
+/* plain top row — lock countdown + settings gear, no floating bar */
+.toprow{
+  max-width:680px;margin:0 auto;
+  padding:calc(10px + var(--safe-t)) max(var(--gutter),var(--safe-r)) 0 max(var(--gutter),var(--safe-l));
+  display:flex;align-items:center;justify-content:flex-end;gap:2px;
+}
+.lockbtn{display:flex;flex:none;align-items:center;gap:5px;border:0;background:transparent;
+  min-height:40px;padding:0 8px;font-size:13px;font-weight:500;color:var(--muted)}
+.lockbtn svg{width:15px;height:15px}
+.lockbtn .mono{font-size:12.5px;color:var(--muted)}
+.gearbtn{display:flex;flex:none;align-items:center;justify-content:center;border:0;background:transparent;
+  width:40px;min-height:40px;padding:0;color:var(--muted)}
+.gearbtn>span{display:flex;align-items:center;justify-content:center;line-height:0}
+.gearbtn svg{width:19px;height:19px;display:block}
+.gearbtn.on{color:var(--ink)}
+
+/* compact plain header — no hero card */
+.pagehead{padding:22px 2px 12px}
+.pagehead h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:24px;font-weight:600;margin:0 0 2px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.pagehead p{margin:0;color:var(--muted);font-size:13.5px}
+
+.card{background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:16px;min-width:0}
+.card + .card{margin-top:12px}
+.card h2{font-size:15px;font-weight:600;margin:0 0 4px;overflow-wrap:anywhere}
+.card .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+
+label.fl{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin:14px 0 6px;overflow-wrap:anywhere}
+label.fl:first-child{margin-top:0}
+.inp,textarea.inp,select.inp{
+  width:100%;max-width:100%;background:var(--nested);border:1px solid var(--hair);border-radius:12px;
+  padding:11px 14px;min-height:46px;font-size:16px;appearance:none;
+}
+textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
+.inp::placeholder{color:var(--faint)}
+.inp:focus{outline:none;border-color:var(--ink);background:var(--card)}
+.inp.mono{font-size:14px;overflow-wrap:anywhere;word-break:break-all}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;
+  border:1px solid var(--hair);background:var(--nested);color:var(--ink);
+  min-height:46px;padding:8px 16px;font-size:14.5px;font-weight:500;text-decoration:none;
+  text-align:center;line-height:1.25;min-width:0;max-width:100%;overflow-wrap:anywhere;
+  transition:transform .15s ease,background .15s ease;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--inv);color:var(--inv-ink);border-color:transparent}
+.btn.block{width:100%}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:13.5px}
+.btn.danger{background:var(--nested);color:var(--danger)}
+.btn.danger-solid{background:var(--danger-bg);color:var(--danger-ink);border-color:transparent}
+.iconbtn.danger{color:var(--danger)}
+.btn svg{width:16px;height:16px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.linkbtn{background:none;border:0;color:var(--muted);font-size:13.5px;min-height:44px;padding:6px 10px;
+  text-decoration:underline;text-underline-offset:3px;max-width:100%;overflow-wrap:anywhere}
+/* Buttons share a row only while each keeps a usable width;
+   below that they wrap to full-width stacked rows. */
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.rowbtns .btn{flex:1 1 164px}
+
+.searchrow{display:flex;gap:8px;margin:4px 0 14px}
+.searchbox{flex:1 1 auto;min-width:0;position:relative}
+.searchbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--faint);pointer-events:none}
+.searchbox .inp{padding-left:42px;border-radius:999px;background:var(--surface)}
+.addbtn{flex:none;width:46px;height:46px;border-radius:999px;border:0;background:var(--inv);color:var(--inv-ink);
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);padding:0;line-height:0}
+.addbtn>span{display:flex;align-items:center;justify-content:center;line-height:0}
+.addbtn svg{width:20px;height:20px;display:block}
+
+/* item list */
+.item{
+  display:flex;align-items:center;gap:12px;width:100%;max-width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--hair);border-radius:18px;
+  padding:13px 14px;margin-bottom:10px;min-height:68px;
+  animation:rise .5s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.avatar{flex:none;width:42px;height:42px;border-radius:13px;background:var(--nested);border:1px solid var(--hair);
+  display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Serif",Georgia,serif;font-size:18px;font-weight:600}
+.item .meta{flex:1 1 auto;min-width:0;display:block}
+.item .svc{font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+.item .usr{display:block;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.item.pressing{background:var(--nested);transform:scale(.985)}
+.hint{margin:-4px 2px 12px;font-size:12.5px;color:var(--faint)}
+.ctxlist{display:flex;flex-direction:column;margin-top:10px}
+.ctxbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 6px;
+  border:0;border-top:1px solid var(--hair);background:transparent;text-align:left;font-size:15px;font-weight:500}
+.ctxbtn:first-child{border-top:0}
+.ctxbtn svg{width:18px;height:18px;color:var(--muted)}
+.ctxbtn.danger{color:var(--danger)} .ctxbtn.danger svg{color:var(--danger)}
+.bioicon{display:flex;justify-content:center;color:var(--muted);margin:6px 0 2px}
+.bioicon svg{width:44px;height:44px}
+.item .chev{color:var(--faint);flex:none}
+.item .chev svg{width:18px;height:18px;display:block}
+.badge{font-size:10.5px;font-weight:600;letter-spacing:.06em;padding:2px 7px;border-radius:999px;white-space:nowrap;flex:none;
+  background:var(--nested2);color:var(--muted);border:1px solid var(--hair)}
+.badge.shared{background:var(--nested)}
+.empty{text-align:center;padding:40px 16px;color:var(--muted);overflow-wrap:anywhere}
+.empty .serif{font-size:19px;color:var(--ink);display:block;margin-bottom:6px}
+
+/* auth screens */
+.auth{max-width:440px;margin:calc(26px + var(--safe-t)) auto 0;
+  padding-left:max(var(--gutter),var(--safe-l));
+  padding-right:max(var(--gutter),var(--safe-r))}
+.auth h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:27px;font-weight:600;margin:0 0 8px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.auth .lede{color:var(--muted);margin:0 0 20px;font-size:15px}
+.authlinks{display:flex;justify-content:center;gap:4px;margin-top:14px;flex-wrap:wrap}
+.err{background:var(--nested);border:1px solid var(--hair);border-radius:12px;padding:11px 14px;font-size:13.5px;margin-top:14px;overflow-wrap:anywhere}
+.err:empty{display:none}
+.note{background:var(--nested);border:1px solid var(--hair);border-radius:14px;padding:13px 15px;font-size:13.5px;color:var(--muted);margin-top:14px;overflow-wrap:anywhere}
+.note b{color:var(--ink);font-weight:600}
+.installrow{display:flex;align-items:center;gap:10px;background:var(--nested);
+  border:1px solid var(--hair);border-radius:14px;padding:11px 12px;margin-top:14px}
+.installrow p{flex:1 1 auto;min-width:0;margin:0;font-size:13.5px;color:var(--muted)}
+.installrow .btn{flex:none}
+.installrow .x{flex:none;width:36px;height:36px;border:0;background:transparent;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;padding:0}
+.installrow .x svg{width:15px;height:15px}
+.strength{height:5px;border-radius:99px;background:var(--nested2);margin-top:8px;overflow:hidden}
+.strength i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .3s ease}
+
+/* bottom tab pill — pinned to both gutters, tabs share the width */
+.tabbar{
+  position:fixed;z-index:40;margin-inline:auto;max-width:480px;
+  left:max(var(--gutter),var(--safe-l));
+  right:max(var(--gutter),var(--safe-r));
+  bottom:calc(var(--safe-b) + 12px);
+  display:flex;gap:4px;padding:5px;border-radius:999px;
+  background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid var(--hair);box-shadow:var(--shadow);
+}
+.tabbar button{flex:1 1 0;min-width:0;border:0;background:transparent;border-radius:999px;min-height:44px;padding:0 4px;
+  font-size:13px;font-weight:500;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
+.tabbar button>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tabbar button svg{width:15px;height:15px}
+.tabbar button.on{background:var(--inv);color:var(--inv-ink)}
+.tabbar .cnt{font-size:11.5px;background:var(--nested2);color:var(--muted);border-radius:99px;padding:1px 7px;font-weight:600;flex:none}
+.tabbar button.on .cnt{background:rgba(128,128,128,.35);color:inherit}
+
+/* sheet / modal — bottom sheet on phones, centred card above */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.44);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.overlay.open{opacity:1;pointer-events:auto}
+.sheet{
+  background:var(--surface);border:1px solid var(--hair);width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;overflow-x:clip;
+  border-radius:26px 26px 0 0;
+  padding:10px max(16px,var(--safe-r)) calc(var(--safe-b) + 22px) max(16px,var(--safe-l));
+  transform:translateY(48px);transition:transform .5s cubic-bezier(.32,1.35,.36,1);
+}
+.overlay.open .sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:99px;background:var(--nested2);margin:4px auto 14px}
+.sheethead{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
+.sheethead h2{font-family:"IBM Plex Serif",Georgia,serif;font-size:21px;font-weight:600;margin:0;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.sheethead .x{flex:none;width:40px;height:40px;border:0;background:transparent;color:var(--muted);
+  display:flex;align-items:center;justify-content:center}
+.sheethead .x svg{width:16px;height:16px}
+
+/* key/value rows: label stacks above the value on phones so long
+   usernames, URLs and passwords keep the full row width */
+.kv{background:var(--card);border:1px solid var(--hair);border-radius:16px;overflow:hidden;margin-top:12px}
+.kv .r{display:flex;align-items:center;gap:8px 10px;padding:11px 14px;min-height:54px;flex-wrap:wrap}
+.kv .r + .r{border-top:1px solid var(--hair)}
+.kv .k{font-size:12px;color:var(--faint);font-weight:500;flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+.kv .v{flex:1 1 0;min-width:0;overflow-wrap:anywhere;font-size:14.5px}
+.kv .btn{flex:none;max-width:60%}
+/* icon buttons are plain icons everywhere — no circle, border or fill */
+.iconbtn{flex:none;width:40px;height:40px;border:0;background:transparent;color:var(--muted);
+  display:flex;align-items:center;justify-content:center}
+.iconbtn svg{width:16px;height:16px}
+
+.seg{display:flex;background:var(--nested);border:1px solid var(--hair);border-radius:999px;padding:3px;gap:2px}
+.seg button{flex:1 1 0;min-width:0;border:0;background:transparent;min-height:40px;border-radius:999px;
+  font-size:13.5px;font-weight:500;color:var(--muted);padding:4px 6px;line-height:1.2;overflow-wrap:anywhere}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--nested);border:1px solid var(--hair);
+  border-radius:999px;padding:5px 12px;font-size:13px;min-height:32px;max-width:100%;overflow-wrap:anywhere}
+.chip.exp{color:var(--faint)}
+.genrow{display:flex;flex-direction:column;gap:10px;margin-top:10px;background:var(--nested);
+  border:1px solid var(--hair);border-radius:14px;padding:12px 14px}
+.genctl{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.genctl .btn{margin-left:auto}
+/* Amber capsule slider (design system) — tonal black-white: nested2 track
+   one step off the genrow inset, inverse fill, label + mono readout inside.
+   White layer text with difference blending inverts over fill and track. */
+.amber-capsule-slider{position:relative;width:100%;height:52px;flex:none;isolation:isolate;
+  background:var(--nested2);border:1px solid transparent;border-radius:999px;overflow:hidden;
+  cursor:ew-resize;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.06);touch-action:none;
+  transition:border-color .15s ease,transform .15s ease}
+.amber-capsule-slider:hover{border-color:transparent;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.06),inset 0 0 0 1px color-mix(in srgb,var(--ink) 26%,transparent)}
+.amber-capsule-slider:active,.amber-capsule-slider.is-dragging{transform:scale(.992)}
+.amber-capsule-fill{position:absolute;top:0;left:0;bottom:0;background:var(--inv);
+  border-radius:999px;pointer-events:none;transition:width .04s linear}
+.amber-capsule-layer{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;padding:0 18px;pointer-events:none;
+  font-size:13.5px;font-weight:600;z-index:2;color:#fff;mix-blend-mode:difference}
+.amber-capsule-icon-box{display:flex;align-items:center;gap:10px;min-width:0}
+.amber-capsule-icon-box svg{width:16px;height:16px;flex:none}
+.amber-capsule-readout{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;font-weight:500;flex:none}
+@media (forced-colors:active){.amber-capsule-layer{color:CanvasText;mix-blend-mode:normal}}
+.switch{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);min-height:40px;cursor:pointer;flex:none}
+.switch input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.pwwrap{position:relative;min-width:0}
+.pwwrap .inp{padding-right:48px}
+/* in-field icon buttons are plain icons — no circle, border or fill */
+.pwwrap .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  border:0;background:transparent;color:var(--muted);border-radius:0}
+.shareperson{margin-bottom:12px}
+.shareperson h3{font-size:15px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.toast{
+  position:fixed;left:50%;transform:translate(-50%,16px);z-index:80;opacity:0;pointer-events:none;
+  bottom:calc(var(--safe-b) + 82px);
+  background:var(--inv);color:var(--inv-ink);border-radius:999px;padding:11px 20px;font-size:14px;font-weight:500;
+  box-shadow:var(--shadow);transition:all .35s cubic-bezier(.32,1.35,.36,1);
+  width:max-content;max-width:calc(100% - var(--gutter) * 2);text-align:center;overflow-wrap:anywhere;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none !important}
+
+/* live expiry countdown */
+.countdown-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 0;font-size:14px}
+.countdown-line .js-countdown{font-weight:600}
+.js-countdown{font-variant-numeric:tabular-nums;white-space:nowrap}
+.js-countdown.is-expired{color:var(--danger);font-weight:600}
+.share-exp{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+.share-exp .js-countdown{font-weight:600;color:var(--ink)}
+.share-exp .js-countdown.is-expired{color:var(--danger)}
+.chip .js-countdown{font-weight:600}
+.lockbtn.never .mono{font-size:15px;line-height:1}
+
+/* skeletons — tonal grey shimmer, sized like the content they replace */
+.skel{position:relative;overflow:hidden;background:var(--nested);border-radius:8px;flex:none}
+.skel::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 20%,rgba(128,128,128,.20) 50%,transparent 80%);
+  transform:translateX(-100%);animation:skel-shimmer 1.4s ease-in-out infinite}
+@keyframes skel-shimmer{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.skel::after{display:none}}
+.sk-line{height:14px;border-radius:7px}
+.sk-title{height:26px;width:min(220px,70%);border-radius:9px}
+.sk-sub{height:14px;width:min(300px,85%);margin-top:10px}
+.sk-search{height:46px;border-radius:999px;margin:16px 0 14px}
+.sk-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--hair);
+  border-radius:18px;padding:13px 14px;margin-bottom:10px;min-height:68px}
+.sk-avatar{width:42px;height:42px;border-radius:13px}
+.sk-meta{flex:1 1 auto;min-width:0}
+.sk-meta .sk-line:first-child{width:min(160px,60%)}
+.sk-meta .sk-line:last-child{width:min(220px,80%);height:12px;margin-top:8px}
+.sk-btn{height:46px;border-radius:999px;margin-top:16px}
+.sk-input{height:46px;border-radius:12px;margin-top:8px}
+.sk-label{height:12px;width:110px;margin-top:16px}
+.sk-label:first-child{margin-top:0}
+.sk-kvrow{display:flex;align-items:center;gap:10px;padding:11px 14px;min-height:54px;flex-wrap:wrap}
+.sk-kvrow + .sk-kvrow{border-top:1px solid var(--hair)}
+.sk-kvrow .sk-k{height:12px;width:76px;flex:1 1 100%}
+.sk-kvrow .sk-v{height:15px;width:min(200px,60%)}
+.sk-icon{width:28px;height:28px;border-radius:8px;margin-left:auto}
+.skel-overlay{position:fixed;inset:0;z-index:70;background:var(--bg);overflow:hidden;
+  padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
+.skel-overlay .wrap{padding-top:22px}
+
+/* phones: tabs get width by label length so "Zdieľané" plus its
+   count badge never truncates; kv action buttons drop to their
+   own full-width row instead of crowding long names */
+@media (max-width:559px){
+  #tabBtn-items{flex:1 1 0}
+  #tabBtn-shared{flex:1.15 1 0}
+  .tabbar .cnt{padding:1px 6px;font-size:11px}
+  .kv .btn{flex:1 1 100%;max-width:none}
+}
+@media (max-width:400px){
+  .tabbar button{font-size:12.5px;gap:4px}
+}
+
+/* very narrow phones */
+@media (max-width:340px){
+  :root{--gutter:12px}
+  .lockbtn{padding:0 7px}
+  .tabbar button{font-size:12.5px;gap:4px}
+  .card{padding:14px}
+}
+
+/* larger screens: restore the roomier layout */
+@media (min-width:560px){
+  :root{--gutter:16px}
+  .pagehead{padding:22px 2px 14px}
+  .pagehead h1{font-size:26px}
+  .card{padding:18px;border-radius:20px}
+  .auth{margin-top:calc(34px + var(--safe-t))}
+  .auth h1{font-size:30px}
+  .sheethead h2{font-size:22px}
+  .kv .r{flex-wrap:nowrap;padding:12px 15px}
+  .kv .k{flex:none;width:86px}
+  .tabbar button{font-size:13.5px;padding:0 13px;gap:6px}
+  .tabbar button svg{width:16px;height:16px}
+}
+@media (min-width:640px){
+  .overlay{align-items:center;padding:24px}
+  .sheet{border-radius:26px;padding:10px 20px 24px;transform:translateY(24px) scale(.98)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
+}
+</style>
+</head>
+<body>
+
+<header class="toprow">
+  <button class="lockbtn hidden" id="lockPill" on:click="lockNow()" aria-label="Lock">
+    <span id="lockIcon"></span><span class="mono" data:text="fmtLock(state.lockLeft)"></span>
+  </button>
+  <button class="gearbtn hidden" id="gearBtn" on:click="go('settings')" aria-label="Settings"><span data-icon="gear"></span></button>
+</header>
+
+<!-- BOOT skeleton: painted before JS runs, replaced on init -->
+<section id="view-boot" class="auth" aria-hidden="true">
+  <div class="skel sk-title"></div>
+  <div class="skel sk-sub"></div>
+  <div class="card" style="margin-top:20px">
+    <div class="skel sk-label"></div>
+    <div class="skel sk-input"></div>
+    <div class="skel sk-btn"></div>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="view-setup" class="auth hidden">
+  <h1 data:text="t('setupTitle')"></h1>
+  <p class="lede" data:text="t('setupLede')"></p>
+  <div class="card">
+    <label class="fl" for="suPw" data:text="t('masterPw')"></label>
+    <div class="pwwrap"><input class="inp" id="suPw" type="password" autocomplete="new-password">
+      <button class="iconbtn eye" type="button" data-act="eye" data-target="suPw" aria-label="Show"></button></div>
+    <div class="strength"><i id="suStrength" style="width:0%"></i></div>
+    <label class="fl" for="suPw2" data:text="t('masterPw2')"></label>
+    <input class="inp" id="suPw2" type="password" autocomplete="new-password">
+    <div class="err" id="suErr"></div>
+    <div class="rowbtns"><button class="btn primary" id="suBtn" data-act="setup" data:text="t('createVault')"></button></div>
+    <div class="note" data:text="t('setupNote')"></div>
+  </div>
+  <div class="authlinks">
+    <button class="linkbtn" data-act="gotoReceiver" data:text="t('havePackage')"></button>
+    <button class="linkbtn" data-act="gotoImport" data:text="t('importBackup')"></button>
+  </div>
+</section>
+
+<!-- UNLOCK -->
+<section id="view-unlock" class="auth hidden">
+  <h1 data:text="t('unlockTitle')"></h1>
+  <p class="lede" data:text="t('unlockLede')"></p>
+  <div class="card">
+    <label class="fl" for="unPw" data:text="t('masterPw')"></label>
+    <div class="pwwrap"><input class="inp" id="unPw" type="password" autocomplete="current-password">
+      <button class="iconbtn eye" type="button" data-act="eye" data-target="unPw" aria-label="Show"></button></div>
+    <div class="err" id="unErr"></div>
+    <div class="rowbtns"><button class="btn primary" id="unBtn" data-act="unlock" data:text="t('unlock')"></button></div>
+    <div class="rowbtns hidden" id="prfUnlockRow">
+      <button class="btn" data-act="prfUnlock"><span data-icon="finger"></span><span data:text="t('unlockFinger')"></span></button>
+    </div>
+    <div class="note" data:text="t('unlockNote')"></div>
+  </div>
+  <div class="authlinks">
+    <button class="linkbtn" data-act="gotoReceiver" data:text="t('havePackage')"></button>
+    <button class="linkbtn" data-act="gotoImport" data:text="t('importBackup')"></button>
+  </div>
+</section>
+
+<!-- RECEIVER -->
+<section id="view-receiver" class="auth hidden">
+  <h1 data:text="t('recvTitle')"></h1>
+  <p class="lede" id="rcLede"></p>
+  <div class="card">
+    <div id="rcForm">
+      <label class="fl" for="rcPkg" data:text="t('package')"></label>
+      <textarea class="inp mono" id="rcPkg" rows="3" spellcheck="false" placeholder="https://…#share=…"></textarea>
+      <div id="rcPhraseWrap" class="hidden">
+        <label class="fl" for="rcPhrase" data:text="t('passphrase')"></label>
+        <input class="inp mono" id="rcPhrase" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="rowbtns"><button class="btn primary" data-act="recvOpen" data:text="t('openPackage')"></button></div>
+    </div>
+    <div class="err" id="rcErr"></div>
+    <div id="rcResult"></div>
+    <div class="note" data:text="t('recvNote')"></div>
+  </div>
+  <div class="authlinks">
+    <button class="linkbtn" data-act="gotoHome" data:text="t('backToVault')"></button>
+  </div>
+</section>
+
+<!-- IMPORT (standalone, pre-unlock) -->
+<section id="view-import" class="auth hidden">
+  <h1 data:text="t('importTitle')"></h1>
+  <p class="lede" data:text="t('importLede')"></p>
+  <div class="card">
+    <label class="fl" for="imText" data:text="t('backupText')"></label>
+    <textarea class="inp mono" id="imText" rows="4" spellcheck="false"></textarea>
+    <div class="rowbtns">
+      <label class="btn" style="flex:1"><span data-icon="upload"></span><span data:text="t('fromFile')"></span>
+        <input type="file" id="imFile" accept=".json,.txt,application/json,text/plain" class="hidden"></label>
+    </div>
+    <div class="err" id="imErr"></div>
+    <div class="rowbtns"><button class="btn primary" data-act="doImport" data:text="t('importBtn')"></button></div>
+    <div class="note" data:text="t('importWarn')"></div>
+  </div>
+  <div class="authlinks">
+    <button class="linkbtn" data-act="gotoHome" data:text="t('backToVault')"></button>
+  </div>
+</section>
+
+<!-- APP -->
+<main id="view-app" class="wrap hidden">
+  <div id="tab-items">
+    <div class="pagehead">
+      <h1 data:text="t('accountsTitle')"></h1>
+      <p data:text="countsLine()"></p>
+    </div>
+    <div class="searchrow">
+      <div class="searchbox"><span data-icon="search"></span>
+        <input class="inp" id="searchInp" type="search" bind:value="state.query" autocomplete="off">
+      </div>
+      <button class="addbtn" data-act="addItem" aria-label="Add"><span data-icon="plus"></span></button>
+    </div>
+    <p class="hint" data:show="state.itemCount > 0" data:text="t('longPressHint')"></p>
+    <div id="itemList"></div>
+  </div>
+
+  <div id="tab-shared" class="hidden">
+    <div class="pagehead">
+      <h1 data:text="t('sharedTitle')"></h1>
+      <p data:text="t('sharedSub')"></p>
+    </div>
+    <div id="sharedList"></div>
+  </div>
+
+  <div id="tab-settings" class="hidden">
+    <div class="pagehead">
+      <h1 data:text="t('settingsTitle')"></h1>
+      <p data:text="t('settingsSub')"></p>
+    </div>
+    <div id="settingsBody"></div>
+  </div>
+</main>
+
+<nav class="tabbar hidden" id="tabbar">
+  <button id="tabBtn-items" on:click="go('items')"><span data-icon="key"></span><span data:text="t('tabAccounts')"></span></button>
+  <button id="tabBtn-shared" on:click="go('shared')"><span data-icon="users"></span><span data:text="t('tabShared')"></span><span class="cnt" id="sharedCnt"></span></button>
+</nav>
+
+<div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="skel-overlay hidden" id="skelOverlay" role="status" aria-label="Loading"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Share Vault — local encrypted vault for shareable credentials.
+   Sprout-style reactive bindings (data:/bind:/on:) with a small
+   expression interpreter (hosted rendering refuses Function()).
+   Amber tonal black-white. All crypto via WebCrypto.
+   ============================================================ */
+
+/* ---------- icons ---------- */
+var I = {
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M17 6l3 3M14.5 8.5l2.5 2.5"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3.5 3.5 0 0 1 0 5.9M17.8 14.8c2 .7 3.2 2.5 3.2 5.2"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l16 16M9.9 5.2A9.6 9.6 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3 3.9M6 7.5A16.6 16.6 0 0 0 2.5 12S6 19 12 19c1.5 0 2.9-.4 4.1-1"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v13M7.5 7 12 2.5 16.5 7"/><path d="M5 13v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20v-7"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m4.5 12.5 5 5 10-11"/></svg>',
+  finger:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11a3 3 0 0 1 3 3c0 2.5-.5 5-1.5 7M9 14c0 3-.4 5.4-1.2 7.5M6.2 10.5A6 6 0 0 1 18 12c0 3-.3 5.8-1 8M4 13c.2 3-.2 5.6-1 8M12 8a6 6 0 0 0-5.8 4.5"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7.5 11 12 15.5 16.5 11"/><path d="M4 19h16"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7.5 7 12 2.5 16.5 7"/><path d="M4 19h16"/></svg>',
+  dice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
+  sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>',
+  rotate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></svg>'
+};
+document.querySelectorAll("[data-icon]").forEach(function(n){ n.innerHTML = I[n.getAttribute("data-icon")] || ""; });
+document.getElementById("lockIcon").innerHTML = I.lock;
+document.querySelectorAll("[data-act=eye]").forEach(function(n){ n.innerHTML = I.eye; });
+
+/* ---------- i18n ---------- */
+var STR = {
+sk:{
+  setupTitle:"Vytvor si trezor", setupLede:"Heslá k účtom, ktoré zdieľaš s ľuďmi, ktorých poznáš — šifrované len v tomto zariadení. Žiadny účet, žiadny server.",
+  masterPw:"Hlavné heslo", masterPw2:"Hlavné heslo znova", createVault:"Vytvoriť trezor",
+  setupNote:"Trezor sa vytvorí s dvoma demo položkami (Netflix, Spotify), aby si videl, ako funguje. Demo položky môžeš kedykoľvek zmazať. Hlavné heslo sa nedá obnoviť — ak ho zabudneš, trezor sa nedá otvoriť.",
+  unlockTitle:"Trezor je zamknutý", unlockLede:"Zadaj hlavné heslo a pokračuj.",
+  unlock:"Odomknúť", unlockFinger:"Odomknúť odtlačkom",
+  unlockNote:"Trezor sa po nečinnosti sám zamkne podľa nastavenia. Na zariadení je uložený len šifrovaný text.",
+  havePackage:"Mám odkaz na zdieľanie", importBackup:"Importovať zálohu", backToVault:"Späť na trezor",
+  recvTitle:"Zdieľaný účet",
+  recvLede:"Vlož zdieľaný odkaz a údaje sa zobrazia hneď — bez frázy.",
+  recvLedeLink:"Niekto ti zdieľa tento účet. Údaje sú nižšie, nič netreba zadávať.",
+  package:"Zdieľaný odkaz", passphrase:"Jednorazová fráza (len pre staré balíčky)", openPackage:"Otvoriť",
+  recvNeedPhrase:"Toto je starý balíček — zadaj aj jednorazovú frázu.",
+  recvNote:"Poctivo: kto má tento odkaz, otvorí ho až do expirácie — jednorazové zobrazenie sa nedá vynútiť. Kľúč je v časti odkazu za #, ktorá sa neposiela na server. Keď prístup skončí, odosielateľ má heslo rotovať.",
+  importTitle:"Import zálohy", importLede:"Vlož text šifrovanej zálohy alebo vyber súbor. Záloha je šifrovaná tvojím hlavným heslom.",
+  backupText:"Text zálohy", fromFile:"Zo súboru", importBtn:"Importovať",
+  importWarn:"Import prepíše trezor v tomto zariadení. Potom ho odomkneš hlavným heslom zo zálohy.",
+  accountsTitle:"Účty, ktoré zdieľaš", searchPh:"Hľadať účet…",
+  sharedTitle:"Kto má čo", sharedSub:"Prehľad zdieľaní na rotáciu hesiel.",
+  settingsTitle:"Nastavenia", settingsSub:"Zabezpečenie, záloha a vzhľad.",
+  tabAccounts:"Účty", tabShared:"Zdieľané", tabSettings:"Nastavenia",
+  demo:"DEMO", sharedBadge:"zdieľané",
+  emptyTitle:"Zatiaľ nič", emptyBody:"Pridaj prvý účet tlačidlom +.",
+  noResults:"Nič sa nenašlo pre „{q}“.",
+  service:"Služba", username:"Používateľ / e-mail", password:"Heslo", url:"URL", notes:"Poznámka",
+  copy:"Kopírovať", copied:"Skopírované", copiedClear:"Skopírované — o 20 s sa pokúsim schránku vyčistiť",
+  clipCleared:"Schránka vyčistená", clipFail:"Schránku sa nepodarilo vyčistiť",
+  show:"Zobraziť", hide:"Skryť", edit:"Upraviť", del:"Zmazať", share:"Zdieľať", save:"Uložiť", cancel:"Zrušiť",
+  addTitle:"Nový účet", editTitle:"Upraviť účet",
+  genTitle:"Generátor", genLen:"Dĺžka", genSymbols:"Symboly", generate:"Generovať",
+  svcRequired:"Vyplň názov služby a heslo.",
+  deleteTitle:"Zmazať účet?", deleteBody:"„{s}“ aj záznamy o jeho zdieľaní sa z trezora odstránia.",
+  deleted:"Zmazané", saved:"Uložené",
+  sharedWith:"Zdieľané s", nobodyYet:"Zatiaľ s nikým.",
+  shareTitle:"Zdieľať {s}", shareWho:"Komu (nepovinné)", shareWhoPh:"napr. Zuzana",
+  expiry:"Platnosť odkazu", h1:"1 hodina", h24:"24 hodín", d7:"7 dní",
+  createLink:"Vytvoriť odkaz",
+  shareResultTitle:"Odkaz je hotový",
+  shareLinkIntro:"Pošli tento odkaz príjemcovi. Otvorí sa mu účet hneď, bez frázy.",
+  copyLink:"Kopírovať odkaz", copiedLink:"Odkaz skopírovaný", nativeShare:"Zdieľať odkaz…",
+  shareHonest:"Odkaz expiruje {when}. Kto ho má, otvorí ho až do expirácie — jednorazové zobrazenie sa nedá vynútiť, tak ho pošli len tomu, komu veríš. Keď prístup skončí, heslo rotuj.",
+  done:"Hotovo", expires:"expiruje {when}", expired:"expirované",
+  expiresIn:"Expiruje o {left}", loading:"Načítavam…", unlocking:"Odomykám…",
+  recvExpired:"Tento odkaz už expiroval ({when}). Požiadaj odosielateľa o nový.",
+  recvBad:"Odkaz sa nepodarilo otvoriť. Skontroluj, či je celý a nepoškodený.",
+  recvOkSub:"Platí do {when}. Ulož si údaje do vlastného správcu hesiel.",
+  unnamed:"Bez mena",
+  whoEmptyTitle:"Nikto nič nemá", whoEmptyBody:"Keď niekomu pošleš odkaz, objaví sa tu — aby si vedel, ktoré heslá rotovať.",
+  rotateBtn:"Heslo rotované", rotateTitle:"Označiť ako rotované?",
+  rotateBody:"Záznamy o zdieľaní „{s}“ sa odstránia. Samotné heslo v trezore si aktualizuj ručne po zmene u služby.",
+  rotated:"Označené ako rotované",
+  appearance:"Vzhľad", themeAuto:"Auto", themeLight:"Svetlý", themeDark:"Tmavý",
+  language:"Jazyk",
+  security:"Zabezpečenie",
+  autolockTitle:"Automatické zamknutie", autolockSub:"Po tejto dobe nečinnosti sa trezor zamkne. Aktivita časovač reštartuje.",
+  al30:"30 s", al2m:"2 min", al5m:"5 min", alNever:"Nikdy",
+  lockIn:"Zamknúť teraz (automaticky o {left})", lockNever:"Zamknúť teraz (automatické zamknutie je vypnuté)",
+  hapticsTitle:"Vibrácie", hapticsSub:"Krátka odozva pri kopírovaní, zdieľaní, zamknutí a ďalších akciách, ak ju zariadenie podporuje.",
+  on:"Zapnuté", off:"Vypnuté",
+  fingerTitle:"Odtlačok prsta (WebAuthn PRF)",
+  fingerOn:"Odtlačok je nastavený pre toto zariadenie.",
+  fingerOff:"Odtlačok nie je nastavený. Ak ho zariadenie a prehliadač podporujú (WebAuthn PRF), kľúč trezora sa zabalí aj pre odtlačok.",
+  fingerEnable:"Zapnúť odtlačok", fingerDisable:"Vypnúť odtlačok",
+  fingerUnavailable:"V tomto náhľade / prehliadači odtlačok nie je dostupný (vyžaduje secure context, platformový autentifikátor a PRF rozšírenie). Hlavné heslo funguje vždy.",
+  fingerEnabled:"Odtlačok zapnutý", fingerDisabled:"Odtlačok vypnutý", fingerFailed:"Odtlačok sa nepodarilo nastaviť v tomto prostredí.",
+  changePw:"Zmeniť hlavné heslo", curPw:"Súčasné heslo", newPw:"Nové heslo", newPw2:"Nové heslo znova",
+  changeBtn:"Zmeniť heslo", pwChanged:"Hlavné heslo zmenené",
+  backup:"Šifrovaná záloha", backupSub:"Záloha obsahuje len šifrovaný text. Bez hlavného hesla je nepoužiteľná — ulož ju tam, kde ti nevadí, že existuje.",
+  exportFile:"Stiahnuť zálohu", exportCopy:"Kopírovať zálohu",
+  importHere:"Importovať zálohu sem", importHereBtn:"Importovať a zamknúť",
+  danger:"Nebezpečná zóna", wipe:"Zmazať trezor z tohto zariadenia",
+  wipeTitle:"Zmazať celý trezor?", wipeBody:"Šifrovaný trezor v tomto zariadení sa nenávratne odstráni. Bez zálohy sa k účtom nedostaneš.",
+  wiped:"Trezor zmazaný",
+  errShort:"Hlavné heslo musí mať aspoň 8 znakov.",
+  errMatch:"Heslá sa nezhodujú.",
+  errWrong:"Nesprávne hlavné heslo.",
+  errCurWrong:"Súčasné heslo je nesprávne.",
+  errImport:"Toto nevyzerá ako záloha Share Vault.",
+  imported:"Záloha importovaná — odomkni trezor",
+  working:"Pracujem…", locked:"Zamknuté",
+  itemOne:"1 položka", itemFew:"{n} položky", itemMany:"{n} položiek",
+  shareOne:"1 zdieľanie", shareFew:"{n} zdieľania", shareMany:"{n} zdieľaní",
+  longPressHint:"Tip: podrž účet pre rýchle zdieľanie.",
+  copyPassword:"Kopírovať heslo", shareLink:"Zdieľať odkaz",
+  saveToVault:"Uložiť do môjho trezora", savedToVault:"Uložené do trezora",
+  recvUnlockTitle:"Odomkni svoj trezor", recvUnlockBody:"Zadaj hlavné heslo a „{s}“ sa uloží do tvojho trezora.",
+  unlockAndSave:"Odomknúť a uložiť",
+  recvSetupTitle:"Vytvor si trezor a ulož", recvSetupBody:"Nemáš ešte trezor. Vytvor hlavné heslo a „{s}“ bude jeho prvá položka. Hlavné heslo sa nedá obnoviť.",
+  createAndSave:"Vytvoriť trezor a uložiť",
+  dupTitle:"Už to v trezore máš", dupBody:"„{s}“ s týmto používateľom už existuje. Aktualizovať uložené heslo týmto zdieľaným?",
+  updateExisting:"Aktualizovať existujúce", saveAsCopy:"Uložiť ako kópiu",
+  bioTitle:"Odomykať odtlačkom?", bioBody:"Nabudúce odomkneš trezor odtlačkom prsta namiesto písania hlavného hesla. Hlavné heslo bude fungovať vždy.",
+  notNow:"Teraz nie",
+  demoNote:"Demo položka — nahraď ju skutočným účtom alebo zmaž.",
+  appTitle:"Aplikácia", installBtn:"Nainštalovať",
+  installSub:"Nainštaluj si trezor na plochu — otvorí sa ako aplikácia a funguje aj offline.",
+  installedSub:"Beží ako nainštalovaná aplikácia. Funguje aj offline.",
+  installHint:"V menu prehliadača zvoľ „Pridať na plochu“ (Safari: Zdieľať → Pridať na plochu). Potom sa trezor otvorí ako aplikácia a funguje aj offline.",
+  installBanner:"Tip: nainštaluj si trezor na plochu, nabudúce ho otvoríš ako aplikáciu.",
+  installDone:"Aplikácia nainštalovaná",
+  updateReady:"Nová verzia je pripravená — prejaví sa pri ďalšom otvorení.",
+  updated:"Aktualizované {when}"
+},
+en:{
+  setupTitle:"Create your vault", setupLede:"Passwords for accounts you share with people you know — encrypted only on this device. No account, no server.",
+  masterPw:"Master password", masterPw2:"Master password again", createVault:"Create vault",
+  setupNote:"The vault starts with two demo entries (Netflix, Spotify) so you can see how it works. Delete them any time. The master password cannot be recovered — forget it and the vault stays shut.",
+  unlockTitle:"Vault is locked", unlockLede:"Enter your master password to continue.",
+  unlock:"Unlock", unlockFinger:"Unlock with fingerprint",
+  unlockNote:"The vault locks itself when idle, per your setting. Only ciphertext is stored on this device.",
+  havePackage:"I have a share link", importBackup:"Import backup", backToVault:"Back to vault",
+  recvTitle:"Shared account",
+  recvLede:"Paste the share link and the details show right away — no passphrase.",
+  recvLedeLink:"Someone shared this account with you. The details are below, nothing to type.",
+  package:"Share link", passphrase:"One-time passphrase (old packages only)", openPackage:"Open",
+  recvNeedPhrase:"This is an old package — enter its one-time passphrase too.",
+  recvNote:"Honestly: anyone with this link can open it until expiry — one-time viewing cannot be enforced. The key sits in the part of the link after #, which is never sent to a server. When access ends, the sender should rotate the password.",
+  importTitle:"Import backup", importLede:"Paste the encrypted backup text or pick a file. The backup is encrypted with your master password.",
+  backupText:"Backup text", fromFile:"From file", importBtn:"Import",
+  importWarn:"Importing overwrites the vault on this device. You then unlock it with the backup's master password.",
+  accountsTitle:"Accounts you share", searchPh:"Search accounts…",
+  sharedTitle:"Who has what", sharedSub:"Sharing overview for password rotation.",
+  settingsTitle:"Settings", settingsSub:"Security, backup and appearance.",
+  tabAccounts:"Accounts", tabShared:"Shared", tabSettings:"Settings",
+  demo:"DEMO", sharedBadge:"shared",
+  emptyTitle:"Nothing yet", emptyBody:"Add your first account with the + button.",
+  noResults:"Nothing found for “{q}”.",
+  service:"Service", username:"Username / email", password:"Password", url:"URL", notes:"Note",
+  copy:"Copy", copied:"Copied", copiedClear:"Copied — will try to clear clipboard in 20 s",
+  clipCleared:"Clipboard cleared", clipFail:"Could not clear clipboard",
+  show:"Show", hide:"Hide", edit:"Edit", del:"Delete", share:"Share", save:"Save", cancel:"Cancel",
+  addTitle:"New account", editTitle:"Edit account",
+  genTitle:"Generator", genLen:"Length", genSymbols:"Symbols", generate:"Generate",
+  svcRequired:"Fill in the service name and password.",
+  deleteTitle:"Delete account?", deleteBody:"“{s}” and its sharing records will be removed from the vault.",
+  deleted:"Deleted", saved:"Saved",
+  sharedWith:"Shared with", nobodyYet:"Nobody yet.",
+  shareTitle:"Share {s}", shareWho:"Who for (optional)", shareWhoPh:"e.g. Zuzana",
+  expiry:"Link expiry", h1:"1 hour", h24:"24 hours", d7:"7 days",
+  createLink:"Create link",
+  shareResultTitle:"Link ready",
+  shareLinkIntro:"Send this link to the recipient. The account opens right away, no passphrase.",
+  copyLink:"Copy link", copiedLink:"Link copied", nativeShare:"Share link…",
+  shareHonest:"The link expires {when}. Anyone who has it can open it until expiry — one-time viewing cannot be enforced, so send it only to someone you trust. Rotate the password when access ends.",
+  done:"Done", expires:"expires {when}", expired:"expired",
+  expiresIn:"Expires in {left}", loading:"Loading…", unlocking:"Unlocking…",
+  recvExpired:"This link has expired ({when}). Ask the sender for a new one.",
+  recvBad:"Could not open the link. Check that it is complete and undamaged.",
+  recvOkSub:"Valid until {when}. Save the details into your own password manager.",
+  unnamed:"Unnamed",
+  whoEmptyTitle:"Nobody has anything", whoEmptyBody:"When you send someone a link it shows up here — so you know which passwords to rotate.",
+  rotateBtn:"Password rotated", rotateTitle:"Mark as rotated?",
+  rotateBody:"Sharing records for “{s}” will be removed. Update the password in the vault yourself after changing it at the service.",
+  rotated:"Marked as rotated",
+  appearance:"Appearance", themeAuto:"Auto", themeLight:"Light", themeDark:"Dark",
+  language:"Language",
+  security:"Security",
+  autolockTitle:"Auto-lock", autolockSub:"The vault locks after this long idle. Activity resets the timer.",
+  al30:"30 s", al2m:"2 min", al5m:"5 min", alNever:"Never",
+  lockIn:"Lock now (auto-locks in {left})", lockNever:"Lock now (auto-lock is off)",
+  hapticsTitle:"Haptics", hapticsSub:"A short buzz on copy, share, lock and other actions, where the device supports it.",
+  on:"On", off:"Off",
+  fingerTitle:"Fingerprint (WebAuthn PRF)",
+  fingerOn:"Fingerprint is set up on this device.",
+  fingerOff:"Fingerprint is not set up. If this device and browser support it (WebAuthn PRF), the vault key is also wrapped for your fingerprint.",
+  fingerEnable:"Enable fingerprint", fingerDisable:"Disable fingerprint",
+  fingerUnavailable:"Fingerprint is unavailable in this preview / browser (needs a secure context, a platform authenticator and the PRF extension). The master password always works.",
+  fingerEnabled:"Fingerprint enabled", fingerDisabled:"Fingerprint disabled", fingerFailed:"Could not set up fingerprint in this environment.",
+  changePw:"Change master password", curPw:"Current password", newPw:"New password", newPw2:"New password again",
+  changeBtn:"Change password", pwChanged:"Master password changed",
+  backup:"Encrypted backup", backupSub:"The backup contains ciphertext only. Without the master password it is useless — store it anywhere you are comfortable it existing.",
+  exportFile:"Download backup", exportCopy:"Copy backup",
+  importHere:"Import a backup here", importHereBtn:"Import and lock",
+  danger:"Danger zone", wipe:"Delete vault from this device",
+  wipeTitle:"Delete the whole vault?", wipeBody:"The encrypted vault on this device will be permanently removed. Without a backup you cannot get the accounts back.",
+  wiped:"Vault deleted",
+  errShort:"Master password needs at least 8 characters.",
+  errMatch:"Passwords do not match.",
+  errWrong:"Wrong master password.",
+  errCurWrong:"Current password is wrong.",
+  errImport:"This does not look like a Share Vault backup.",
+  imported:"Backup imported — unlock the vault",
+  working:"Working…", locked:"Locked",
+  itemOne:"1 item", itemFew:"{n} items", itemMany:"{n} items",
+  shareOne:"1 share", shareFew:"{n} shares", shareMany:"{n} shares",
+  longPressHint:"Tip: long-press an account to share it quickly.",
+  copyPassword:"Copy password", shareLink:"Share link",
+  saveToVault:"Save to my vault", savedToVault:"Saved to your vault",
+  recvUnlockTitle:"Unlock your vault", recvUnlockBody:"Enter your master password and “{s}” will be saved into your vault.",
+  unlockAndSave:"Unlock and save",
+  recvSetupTitle:"Create a vault and save", recvSetupBody:"You do not have a vault yet. Create a master password and “{s}” will be its first entry. The master password cannot be recovered.",
+  createAndSave:"Create vault and save",
+  dupTitle:"Already in your vault", dupBody:"“{s}” with this username already exists. Update the stored password with this shared one?",
+  updateExisting:"Update existing", saveAsCopy:"Save as a copy",
+  bioTitle:"Unlock with fingerprint?", bioBody:"Next time, unlock the vault with your fingerprint instead of typing the master password. The master password will always work.",
+  notNow:"Not now",
+  demoNote:"Demo entry — replace it with a real account or delete it.",
+  appTitle:"App", installBtn:"Install",
+  installSub:"Install the vault to your home screen — it opens as an app and works offline.",
+  installedSub:"Running as an installed app. Works offline too.",
+  installHint:"Choose “Add to Home Screen” in your browser menu (Safari: Share → Add to Home Screen). The vault then opens as an app and works offline.",
+  installBanner:"Tip: install the vault to your home screen and open it as an app next time.",
+  installDone:"App installed",
+  updateReady:"A new version is ready — it takes effect next time you open the vault.",
+  updated:"Updated {when}"
+}};
+function t(key, vars){
+  var s = (STR[state.lang] && STR[state.lang][key]) || STR.sk[key] || key;
+  if (vars) for (var k in vars) s = s.split("{"+k+"}").join(vars[k]);
+  return s;
+}
+function plural(n, one, few, many){
+  if (n === 1) return t(one, {n:n});
+  if (state.lang === "sk" && n >= 2 && n <= 4) return t(few, {n:n});
+  return t(state.lang === "sk" ? many : few, {n:n});
+}
+function countsLine(){
+  return plural(state.itemCount,"itemOne","itemFew","itemMany") + " · " +
+         plural(state.shareCount,"shareOne","shareFew","shareMany");
+}
+function fmtLock(sec){
+  if (sec < 0) return "∞"; /* auto-lock: never */
+  sec = Math.max(0, sec|0);
+  return Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0");
+}
+/* live expiry countdown: 23:41:07 under a day, 6d 04:12:33 beyond */
+function fmtCountdown(exp){
+  var left = Math.max(0, Math.ceil((exp - Date.now()) / 1000));
+  var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600),
+      m = Math.floor(left % 3600 / 60), s = left % 60;
+  var hms = String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+  return d > 0 ? d + "d " + hms : hms;
+}
+function countdownText(exp){
+  if (!exp) return "";
+  return Date.now() > exp ? t("expired") : t("expiresIn", {left:fmtCountdown(exp)});
+}
+function countdownSpan(exp){
+  var expired = exp && Date.now() > exp;
+  return '<span class="js-countdown mono' + (expired ? " is-expired" : "") +
+    '" data-exp="' + (exp || 0) + '">' + esc(countdownText(exp)) + "</span>";
+}
+function fmtWhen(ts){
+  try { return new Date(ts).toLocaleString(state.lang === "sk" ? "sk-SK" : "en-GB",
+    {day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}); }
+  catch(e){ return new Date(ts).toISOString(); }
+}
+
+/* ---------- Sprout-style reactive layer ----------
+   data:text="expr"  data:show="expr"  bind:value="state.x"  on:click="expr"
+   Expressions run through a tiny interpreter — no Function(), no eval. */
+function storedAutolock(){
+  var v = parseInt(localStorage.getItem("sv.autolock"), 10);
+  return [30, 120, 300, 0].indexOf(v) >= 0 ? v : 120;
+}
+var state = {
+  lang: localStorage.getItem("sv.lang") || "sk",
+  theme: localStorage.getItem("sv.theme") || "auto",
+  autolock: storedAutolock(),              /* seconds idle; 0 = never */
+  haptics: localStorage.getItem("sv.haptics") !== "off",
+  view: "boot", tab: "items", query: "",
+  itemCount: 0, shareCount: 0, lockLeft: storedAutolock() || -1
+};
+var listeners = [];
+function reactive(obj){
+  return new Proxy(obj, {
+    set: function(o, k, v){
+      if (o[k] === v) return true;
+      o[k] = v;
+      listeners.forEach(function(fn){ fn(k); });
+      return true;
+    }
+  });
+}
+state = reactive(state);
+
+function tokenize(src){
+  var toks = [], i = 0;
+  while (i < src.length){
+    var c = src[i];
+    if (c === " " || c === "\t" || c === "\n"){ i++; continue; }
+    if (c === "'" || c === '"'){
+      var j = i + 1, out = "";
+      while (j < src.length && src[j] !== c){ if (src[j] === "\\") j++; out += src[j]; j++; }
+      toks.push({t:"str", v:out}); i = j + 1; continue;
+    }
+    if (/[0-9]/.test(c)){
+      var n = "";
+      while (i < src.length && /[0-9.]/.test(src[i])) n += src[i++];
+      toks.push({t:"num", v:parseFloat(n)}); continue;
+    }
+    if (/[A-Za-z_$]/.test(c)){
+      var id = "";
+      while (i < src.length && /[A-Za-z0-9_$]/.test(src[i])) id += src[i++];
+      toks.push({t:"id", v:id}); continue;
+    }
+    var three = src.substr(i,3), two = src.substr(i,2);
+    if (three === "===" || three === "!=="){ toks.push({t:"op", v:three}); i += 3; continue; }
+    if (["==","!=" ,">=","<=","&&","||"].indexOf(two) >= 0){ toks.push({t:"op", v:two}); i += 2; continue; }
+    toks.push({t:"op", v:c}); i++;
+  }
+  toks.push({t:"eof", v:""});
+  return toks;
+}
+function parseExpr(src){
+  var toks = tokenize(src), pos = 0;
+  function peek(){ return toks[pos]; }
+  function next(){ return toks[pos++]; }
+  function expect(v){ var tk = next(); if (tk.v !== v) throw new Error("expected "+v); }
+  function parseTernary(){
+    var c = parseOr();
+    if (peek().v === "?"){ next(); var a = parseTernary(); expect(":"); var b = parseTernary();
+      return {k:"?:", c:c, a:a, b:b}; }
+    return c;
+  }
+  function bin(level, ops){
+    var l = level();
+    while (ops.indexOf(peek().v) >= 0){ var op = next().v; var r = level(); l = {k:"bin", op:op, l:l, r:r}; }
+    return l;
+  }
+  function parseOr(){ return bin(parseAnd, ["||"]); }
+  function parseAnd(){ return bin(parseEq, ["&&"]); }
+  function parseEq(){ return bin(parseCmp, ["==","!=","===","!=="]); }
+  function parseCmp(){ return bin(parseAdd, [">","<",">=","<="]); }
+  function parseAdd(){ return bin(parseUnary, ["+","-"]); }
+  function parseUnary(){
+    if (peek().v === "!"){ next(); return {k:"not", x:parseUnary()}; }
+    if (peek().v === "-"){ next(); return {k:"neg", x:parseUnary()}; }
+    return parsePostfix();
+  }
+  function parsePostfix(){
+    var node = parsePrimary();
+    for (;;){
+      if (peek().v === "."){ next(); var prop = next(); node = {k:"get", o:node, p:prop.v}; }
+      else if (peek().v === "("){
+        next(); var args = [];
+        if (peek().v !== ")"){ args.push(parseTernary()); while (peek().v === ","){ next(); args.push(parseTernary()); } }
+        expect(")"); node = {k:"call", f:node, args:args};
+      } else break;
+    }
+    return node;
+  }
+  function parsePrimary(){
+    var tk = next();
+    if (tk.t === "str" || tk.t === "num") return {k:"lit", v:tk.v};
+    if (tk.t === "id"){
+      if (tk.v === "true") return {k:"lit", v:true};
+      if (tk.v === "false") return {k:"lit", v:false};
+      if (tk.v === "null") return {k:"lit", v:null};
+      return {k:"id", v:tk.v};
+    }
+    if (tk.v === "("){ var e = parseTernary(); expect(")"); return e; }
+    throw new Error("unexpected " + tk.v);
+  }
+  var ast = parseTernary();
+  return ast;
+}
+var SCOPE = {}; /* filled below with helpers */
+function evalAst(node){
+  switch(node.k){
+    case "lit": return node.v;
+    case "id": return SCOPE[node.v];
+    case "get": { var o = evalAst(node.o); return o == null ? undefined : o[node.p]; }
+    case "call": {
+      var fn = evalAst(node.f);
+      var args = node.args.map(evalAst);
+      return typeof fn === "function" ? fn.apply(null, args) : undefined;
+    }
+    case "not": return !evalAst(node.x);
+    case "neg": return -evalAst(node.x);
+    case "?:": return evalAst(node.c) ? evalAst(node.a) : evalAst(node.b);
+    case "bin": {
+      if (node.op === "&&") return evalAst(node.l) && evalAst(node.r);
+      if (node.op === "||") return evalAst(node.l) || evalAst(node.r);
+      var l = evalAst(node.l), r = evalAst(node.r);
+      switch(node.op){
+        case "==": return l == r; case "!=": return l != r;
+        case "===": return l === r; case "!==": return l !== r;
+        case ">": return l > r; case "<": return l < r;
+        case ">=": return l >= r; case "<=": return l <= r;
+        case "+": return l + r; case "-": return l - r;
+      }
+    }
+  }
+}
+var bindings = [];
+function sproutMount(root){
+  (root || document).querySelectorAll("[data\\:text],[data\\:show],[bind\\:value],[on\\:click]").forEach(function(el){
+    if (el.__sprout) return; el.__sprout = true;
+    ["data:text","data:show","bind:value","on:click"].forEach(function(attr){
+      var src = el.getAttribute(attr);
+      if (src == null) return;
+      var ast; try { ast = parseExpr(src); } catch(e){ return; }
+      if (attr === "on:click"){
+        el.addEventListener("click", function(){ evalAst(ast); });
+      } else if (attr === "bind:value"){
+        bindings.push({el:el, ast:ast, kind:"value"});
+        el.addEventListener("input", function(){
+          /* bind:value="state.query" — assign through the path */
+          if (ast.k === "get" && ast.o.k === "id" && ast.o.v === "state") state[ast.p] = el.value;
+        });
+      } else {
+        bindings.push({el:el, ast:ast, kind:attr === "data:text" ? "text" : "show"});
+      }
+    });
+  });
+  sproutUpdate();
+}
+function sproutUpdate(){
+  bindings.forEach(function(b){
+    var v; try { v = evalAst(b.ast); } catch(e){ return; }
+    if (b.kind === "text"){ var s = v == null ? "" : String(v); if (b.el.textContent !== s) b.el.textContent = s; }
+    else if (b.kind === "show"){ b.el.classList.toggle("hidden", !v); }
+    else if (b.kind === "value"){ if (document.activeElement !== b.el && b.el.value !== v) b.el.value = v == null ? "" : v; }
+  });
+}
+listeners.push(function(){ sproutUpdate(); });
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function safeHttpUrl(u){
+  try {
+    var x = new URL(String(u || ""));
+    return (x.protocol === "http:" || x.protocol === "https:") ? x.href : null;
+  } catch(e){ return null; }
+}
+function urlRowValue(u){
+  var safe = safeHttpUrl(u);
+  return safe ? '<a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + "</a>"
+              : esc(u);
+}
+function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+/* ---------- haptics ----------
+   navigator.vibrate where supported (Android Chrome; iOS Safari has no
+   vibrate API, so this is a silent no-op there). Toggle in Settings. */
+var HAPTIC_PATTERNS = {
+  tap:8, select:6, tab:6, tick:3, copy:15, save:15, success:15, generate:10,
+  share:[15,50,15], unlock:[20,60,20], fail:[60,40,60],
+  lock:25, del:[30,50,30], long:12
+};
+function haptic(kind){
+  if (!state.haptics || !navigator.vibrate) return;
+  try { navigator.vibrate(HAPTIC_PATTERNS[kind] || 10); } catch(e){}
+}
+
+/* ---------- skeletons ---------- */
+function skelItemsHtml(){
+  var row = '<div class="sk-item"><div class="skel sk-avatar"></div><div class="sk-meta">' +
+    '<div class="skel sk-line"></div><div class="skel sk-line"></div></div></div>';
+  return '<div class="wrap" aria-hidden="true"><div class="skel sk-title"></div>' +
+    '<div class="skel sk-sub"></div><div class="skel sk-search"></div>' + row + row + row + "</div>";
+}
+function skelAuthHtml(){
+  return '<div class="auth" aria-hidden="true"><div class="skel sk-title"></div>' +
+    '<div class="skel sk-sub"></div><div class="card" style="margin-top:20px">' +
+    '<div class="skel sk-label"></div><div class="skel sk-input"></div>' +
+    '<div class="skel sk-btn"></div></div></div>';
+}
+function skelKvHtml(){
+  var row = '<div class="sk-kvrow"><div class="skel sk-k"></div><div class="skel sk-v"></div>' +
+    '<div class="skel sk-icon"></div></div>';
+  return '<div aria-hidden="true"><div class="kv">' + row + row + row + "</div>" +
+    '<div class="skel sk-btn"></div></div>';
+}
+function showSkeleton(kind){
+  var el = $("skelOverlay");
+  el.innerHTML = kind === "auth" ? skelAuthHtml() : skelItemsHtml();
+  el.setAttribute("aria-label", t("loading"));
+  el.classList.remove("hidden");
+}
+function hideSkeleton(){ $("skelOverlay").classList.add("hidden"); }
+/* let the skeleton paint before heavy crypto starts */
+function nextPaint(){
+  return new Promise(function(res){
+    requestAnimationFrame(function(){ requestAnimationFrame(res); });
+  });
+}
+
+var clipTimer = null;
+function copyText(text, sensitive){
+  function done(){
+    haptic("copy");
+    toast(sensitive ? t("copiedClear") : t("copied"));
+    if (sensitive){
+      clearTimeout(clipTimer);
+      clipTimer = setTimeout(function(){
+        if (navigator.clipboard && navigator.clipboard.writeText)
+          navigator.clipboard.writeText("").then(function(){ toast(t("clipCleared")); },
+            function(){ toast(t("clipFail")); });
+      }, 20000);
+    }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+  else { fallbackCopy(text); done(); }
+}
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch(e){}
+  ta.remove();
+}
+
+/* ---------- crypto ---------- */
+var LS_KEY = "sharevault.v1";
+var enc = new TextEncoder(), dec = new TextDecoder();
+function b64u(buf){
+  var bytes = new Uint8Array(buf), s = "";
+  for (var i = 0; i < bytes.length; i += 8192)
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function unb64u(str){
+  str = str.replace(/-/g,"+").replace(/_/g,"/");
+  while (str.length % 4) str += "=";
+  var bin = atob(str), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function rand(n){ return crypto.getRandomValues(new Uint8Array(n)); }
+async function deriveKey(secret, salt, iterations){
+  var base = await crypto.subtle.importKey("raw",
+    typeof secret === "string" ? enc.encode(secret) : secret, "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name:"PBKDF2", salt:salt, iterations:iterations, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function aesEncrypt(key, plaintextBytes){
+  var iv = rand(12);
+  var ct = await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, plaintextBytes);
+  return {iv:b64u(iv), ct:b64u(ct)};
+}
+async function aesDecrypt(key, ivB64, ctB64){
+  var pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64u(ivB64)}, key, unb64u(ctB64));
+  return new Uint8Array(pt);
+}
+async function importVaultKey(raw){
+  return crypto.subtle.importKey("raw", raw, {name:"AES-GCM", length:256}, true, ["encrypt","decrypt"]);
+}
+
+/* vault state in memory only while unlocked */
+var blob = null;        /* stored ciphertext record */
+var vaultKey = null;    /* CryptoKey */
+var vaultKeyRaw = null; /* Uint8Array, cleared on lock */
+var vault = null;       /* {items:[], shares:[]} */
+var pendingReceiver = null; /* opened share payload awaiting save */
+var pendingSave = false;
+
+function loadBlob(){
+  try { blob = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch(e){ blob = null; }
+  return blob;
+}
+function storeBlob(){ localStorage.setItem(LS_KEY, JSON.stringify(blob)); }
+async function saveVault(){
+  var sealed = await aesEncrypt(vaultKey, enc.encode(JSON.stringify(vault)));
+  blob.dataIv = sealed.iv; blob.data = sealed.ct;
+  storeBlob(); syncCounts();
+}
+function syncCounts(){
+  state.itemCount = vault ? vault.items.length : 0;
+  state.shareCount = vault ? vault.shares.length : 0;
+  $("sharedCnt").textContent = state.shareCount || "";
+  $("sharedCnt").style.display = state.shareCount ? "" : "none";
+}
+function demoVault(){
+  var now = Date.now();
+  return { items:[
+    {id:uid(), service:"Netflix", username:"demo@example.com", password:"Demo-Netflix-42!",
+     url:"https://netflix.com", notes:"", demo:true, updatedAt:now},
+    {id:uid(), service:"Spotify", username:"demo@example.com", password:"Demo-Spotify-42!",
+     url:"https://spotify.com", notes:"", demo:true, updatedAt:now}
+  ], shares:[] };
+}
+async function createVault(masterPw, initialVault){
+  var salt = rand(16);
+  var kek = await deriveKey(masterPw, salt, 600000);
+  vaultKeyRaw = rand(32);
+  vaultKey = await importVaultKey(vaultKeyRaw);
+  var wrapped = await aesEncrypt(kek, vaultKeyRaw);
+  blob = { v:1, kdf:"PBKDF2-SHA256", iter:600000, salt:b64u(salt),
+           wrapIv:wrapped.iv, wrappedKey:wrapped.ct, dataIv:"", data:"", prf:null,
+           createdAt:Date.now() };
+  vault = initialVault || demoVault();
+  await saveVault();
+}
+async function unlockWithPassword(masterPw){
+  var kek = await deriveKey(masterPw, unb64u(blob.salt), blob.iter || 600000);
+  vaultKeyRaw = await aesDecrypt(kek, blob.wrapIv, blob.wrappedKey); /* throws on wrong pw */
+  vaultKey = await importVaultKey(vaultKeyRaw);
+  var pt = await aesDecrypt(vaultKey, blob.dataIv, blob.data);
+  vault = JSON.parse(dec.decode(pt));
+  if (!vault.items) vault.items = [];
+  if (!vault.shares) vault.shares = [];
+  syncCounts();
+}
+
+/* ---------- share links ----------
+   v2 (current): random one-off key, payload AES-GCM-encrypted with it,
+   ciphertext + key both ride in the URL fragment (#share=SV2.…).
+   The fragment is never sent to a server, so opening the link is
+   enough — no passphrase step. Anyone holding the link can open it
+   until expiry; that trade-off is stated in the UI.
+   v1 (legacy): passphrase-derived key, package text + separate
+   passphrase. Still openable in the receiver for old shares. */
+async function makeShareLink(item, expiryMs){
+  var exp = Date.now() + expiryMs;
+  var keyRaw = rand(32);
+  var key = await importVaultKey(keyRaw);
+  var payload = { service:item.service, username:item.username, password:item.password,
+                  url:item.url || "", notes:item.notes || "", exp:exp, createdAt:Date.now() };
+  var sealed = await aesEncrypt(key, enc.encode(JSON.stringify(payload)));
+  var pkg = { v:2, exp:exp, iv:sealed.iv, ct:sealed.ct, k:b64u(keyRaw) };
+  var token = "SV2." + b64u(enc.encode(JSON.stringify(pkg)));
+  var base = location.href.split("#")[0];
+  return { token:token, url:base + "#share=" + token, exp:exp };
+}
+function parsePackage(raw){
+  var s = String(raw || "").trim();
+  var m = s.match(/#share=([A-Za-z0-9._%-]+)/);
+  if (m) s = decodeURIComponent(m[1]);
+  if (s.indexOf("SV1.") === 0 || s.indexOf("SV2.") === 0) s = s.slice(4);
+  s = s.replace(/\s+/g, "");
+  var pkg = JSON.parse(dec.decode(unb64u(s)));
+  if (!pkg || !pkg.iv || !pkg.ct) throw new Error("bad package");
+  if (pkg.v === 2 && pkg.k) return pkg;
+  if (pkg.v === 1 && pkg.salt) return pkg;
+  throw new Error("bad package");
+}
+async function openPackage(raw, phrase){
+  var pkg = parsePackage(raw);
+  if (pkg.exp && Date.now() > pkg.exp) return { expired:true, exp:pkg.exp };
+  var key;
+  if (pkg.v === 2){
+    key = await importVaultKey(unb64u(pkg.k));
+  } else {
+    if (!String(phrase || "").trim()) return { needPhrase:true };
+    key = await deriveKey(String(phrase).trim().toLowerCase(), unb64u(pkg.salt), 400000);
+  }
+  var pt = await aesDecrypt(key, pkg.iv, pkg.ct);
+  var payload = JSON.parse(dec.decode(pt));
+  if (payload.exp && Date.now() > payload.exp) return { expired:true, exp:payload.exp };
+  return { payload:payload };
+}
+
+/* ---------- password generator ---------- */
+function genPassword(len, symbols){
+  var sets = ["abcdefghjkmnpqrstuvwxyz","ABCDEFGHJKMNPQRSTUVWXYZ","23456789"];
+  if (symbols) sets.push("!@#$%&*?-_=+");
+  var all = sets.join(""), out = [], r = rand(len * 2);
+  sets.forEach(function(set, i){ out.push(set[r[i] % set.length]); });
+  while (out.length < len) out.push(all[r[out.length + sets.length] % all.length]);
+  for (var i = out.length - 1; i > 0; i--){
+    var j = rand(1)[0] % (i + 1), tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+  }
+  return out.join("");
+}
+
+/* ---------- views ---------- */
+var VIEWS = ["boot","setup","unlock","receiver","import","app"];
+function showView(name){
+  state.view = name;
+  VIEWS.forEach(function(v){ $("view-" + v).classList.toggle("hidden", v !== name); });
+  $("tabbar").classList.toggle("hidden", name !== "app");
+  $("lockPill").classList.toggle("hidden", name !== "app");
+  $("gearBtn").classList.toggle("hidden", name !== "app");
+  window.scrollTo(0, 0);
+}
+function go(tab, silent){
+  if (!silent && state.view === "app" && state.tab !== tab) haptic("tab");
+  state.tab = tab;
+  ["items","shared","settings"].forEach(function(x){
+    $("tab-" + x).classList.toggle("hidden", x !== tab);
+  });
+  ["items","shared"].forEach(function(x){
+    $("tabBtn-" + x).classList.toggle("on", x === tab);
+  });
+  $("gearBtn").classList.toggle("on", tab === "settings");
+  if (tab === "shared") renderShared();
+  if (tab === "settings") renderSettings();
+  if (tab === "items") renderItems();
+}
+function setLang(lang){
+  state.lang = lang;
+  localStorage.setItem("sv.lang", lang);
+  document.documentElement.lang = lang;
+  $("searchInp").placeholder = t("searchPh");
+  sproutUpdate();
+  updateLockPill(); tickCountdowns();
+  if (state.view === "app"){ renderItems(); if (state.tab === "shared") renderShared(); if (state.tab === "settings") renderSettings(); }
+}
+function setTheme(theme){
+  state.theme = theme;
+  localStorage.setItem("sv.theme", theme);
+  document.documentElement.setAttribute("data-theme", theme);
+  if (window.SVPWA) window.SVPWA.syncThemeColor();
+  if (state.tab === "settings" && state.view === "app") renderSettings();
+}
+
+/* ---------- auto-lock ----------
+   Setting: 30s / 2min / 5min / never (0), persisted as sv.autolock.
+   Activity resets the deadline; the top pill counts down (∞ = never)
+   and still locks immediately when tapped. */
+var lockDeadline = 0, lockTimer = null;
+function updateLockPill(){
+  var pill = $("lockPill"), never = state.autolock === 0;
+  pill.classList.toggle("never", never);
+  var label = never ? t("lockNever") : t("lockIn", {left:fmtLock(state.lockLeft)});
+  pill.title = label; pill.setAttribute("aria-label", label);
+}
+function armAutoLock(){
+  clearInterval(lockTimer); lockTimer = null;
+  if (state.autolock === 0){
+    lockDeadline = 0; state.lockLeft = -1; updateLockPill();
+    return;
+  }
+  lockDeadline = Date.now() + state.autolock * 1000;
+  state.lockLeft = state.autolock;
+  updateLockPill();
+  lockTimer = setInterval(function(){
+    var left = Math.ceil((lockDeadline - Date.now()) / 1000);
+    state.lockLeft = Math.max(0, left);
+    if (left <= 0) lockNow(true);
+  }, 500);
+}
+function setAutolock(sec){
+  state.autolock = sec;
+  try { localStorage.setItem("sv.autolock", String(sec)); } catch(e){}
+  haptic("select");
+  if (state.view === "app") armAutoLock(); else updateLockPill();
+  if (state.view === "app" && state.tab === "settings") renderSettings();
+}
+var lastActivity = 0;
+["pointerdown","keydown","touchstart","wheel"].forEach(function(ev){
+  document.addEventListener(ev, function(){
+    if (state.view !== "app" || state.autolock === 0) return;
+    var now = Date.now();
+    if (now - lastActivity > 1000){
+      lastActivity = now;
+      lockDeadline = now + state.autolock * 1000;
+      state.lockLeft = state.autolock;
+    }
+  }, {passive:true});
+});
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden && state.view === "app" && lockDeadline && Date.now() >= lockDeadline)
+    lockNow(true);
+});
+function lockNow(auto){
+  haptic("lock");
+  vault = null; vaultKey = null; vaultKeyRaw = null;
+  pendingReceiver = null; pendingSave = false;
+  clearInterval(lockTimer);
+  closeSheet();
+  syncCounts();
+  $("unPw").value = ""; $("unErr").textContent = "";
+  $("prfUnlockRow").classList.toggle("hidden", !(blob && blob.prf));
+  showView(blob ? "unlock" : "setup");
+  if (auto) toast(t("locked"));
+}
+
+/* ---------- live expiry countdowns ----------
+   Every [data-exp] span ticks once a second wherever it sits:
+   receiver result, share-result sheet, Zdieľané list, detail chips.
+   A receiver payload that expires while on screen is cleared. */
+function tickCountdowns(){
+  var now = Date.now();
+  document.querySelectorAll(".js-countdown[data-exp]").forEach(function(el){
+    var exp = parseInt(el.getAttribute("data-exp"), 10);
+    if (!exp) return;
+    var expired = now > exp;
+    var txt = countdownText(exp);
+    if (el.textContent !== txt) el.textContent = txt;
+    el.classList.toggle("is-expired", expired);
+    var chip = el.closest(".chip");
+    if (chip) chip.classList.toggle("exp", expired);
+  });
+  if (pendingReceiver && pendingReceiver.exp && now > pendingReceiver.exp &&
+      state.view === "receiver" && $("rcResult").innerHTML){
+    var exp = pendingReceiver.exp;
+    pendingReceiver = null; pendingSave = false;
+    closeSheet();
+    $("rcResult").innerHTML = "";
+    $("rcErr").textContent = t("recvExpired", {when:fmtWhen(exp)});
+    haptic("fail");
+  }
+}
+setInterval(tickCountdowns, 1000);
+
+/* ---------- item list ---------- */
+function sharesFor(itemId){ return vault.shares.filter(function(s){ return s.itemId === itemId; }); }
+function renderItems(){
+  if (!vault) return;
+  var q = state.query.trim().toLowerCase();
+  var items = vault.items.slice().sort(function(a,b){ return a.service.localeCompare(b.service); });
+  if (q) items = items.filter(function(it){
+    return (it.service + " " + it.username + " " + (it.notes || "")).toLowerCase().indexOf(q) >= 0;
+  });
+  var box = $("itemList");
+  if (!items.length){
+    box.innerHTML = '<div class="empty"><span class="serif">' +
+      esc(q ? t("noResults", {q:state.query}) : t("emptyTitle")) + "</span>" +
+      (q ? "" : esc(t("emptyBody"))) + "</div>";
+    return;
+  }
+  box.innerHTML = items.map(function(it, i){
+    var sh = sharesFor(it.id).length;
+    return '<button class="item" style="animation-delay:' + (i * 45) + 'ms" data-act="detail" data-id="' + it.id + '">' +
+      '<span class="avatar">' + esc((it.service || "?").charAt(0).toUpperCase()) + "</span>" +
+      '<span class="meta"><span class="svc">' + esc(it.service) +
+        (it.demo ? '<span class="badge">' + t("demo") + "</span>" : "") +
+        (sh ? '<span class="badge shared">' + t("sharedBadge") + " · " + sh + "</span>" : "") +
+      '</span><span class="usr">' + esc(it.username || "—") + "</span></span>" +
+      '<span class="chev">' + I.chev + "</span></button>";
+  }).join("");
+}
+listeners.push(function(k){ if (k === "query" && state.view === "app") renderItems(); });
+
+/* long-press / right-click on a list item -> context menu (share without
+   the detail-sheet detour). A normal tap still opens the detail. */
+var suppressDetailUntil = 0;
+function openContextMenu(id){
+  var it = vault && vault.items.find(function(x){ return x.id === id; });
+  if (!it) return;
+  openSheet(sheetHead(it.service) +
+    '<p class="muted small" style="margin:0">' + esc(it.username || "—") + "</p>" +
+    '<div class="ctxlist">' +
+      '<button class="ctxbtn" data-act="ctxShare" data-id="' + it.id + '">' + I.share + esc(t("shareLink")) + "</button>" +
+      '<button class="ctxbtn" data-act="ctxCopy" data-id="' + it.id + '">' + I.copy + esc(t("copyPassword")) + "</button>" +
+      '<button class="ctxbtn" data-act="ctxEdit" data-id="' + it.id + '">' + I.edit + esc(t("edit")) + "</button>" +
+      '<button class="ctxbtn danger" data-act="delItem" data-id="' + it.id + '">' + I.trash + esc(t("del")) + "</button>" +
+    "</div>");
+}
+(function(){
+  var timer = null, startX = 0, startY = 0, pressEl = null;
+  function cancel(){
+    clearTimeout(timer); timer = null;
+    if (pressEl) pressEl.classList.remove("pressing");
+    pressEl = null;
+  }
+  var list = $("itemList");
+  list.addEventListener("pointerdown", function(e){
+    var el = e.target.closest(".item");
+    if (!el || (e.button !== undefined && e.button !== 0)) return;
+    cancel();
+    pressEl = el; startX = e.clientX; startY = e.clientY;
+    el.classList.add("pressing");
+    timer = setTimeout(function(){
+      var id = el.getAttribute("data-id");
+      cancel();
+      suppressDetailUntil = Date.now() + 700;
+      haptic("long");
+      openContextMenu(id);
+    }, 500);
+  });
+  list.addEventListener("pointermove", function(e){
+    if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 12) cancel();
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+    list.addEventListener(ev, cancel);
+  });
+  list.addEventListener("contextmenu", function(e){
+    var el = e.target.closest(".item");
+    if (!el) return;
+    e.preventDefault();
+    cancel();
+    suppressDetailUntil = Date.now() + 700;
+    haptic("long");
+    openContextMenu(el.getAttribute("data-id"));
+  });
+})();
+
+/* ---------- shared / who-has-what ---------- */
+function renderShared(){
+  if (!vault) return;
+  var box = $("sharedList");
+  if (!vault.shares.length){
+    box.innerHTML = '<div class="empty"><span class="serif">' + esc(t("whoEmptyTitle")) +
+      "</span>" + esc(t("whoEmptyBody")) + "</div>";
+    return;
+  }
+  var byPerson = {};
+  vault.shares.forEach(function(s){
+    var who = s.who || t("unnamed");
+    (byPerson[who] = byPerson[who] || []).push(s);
+  });
+  var html = "";
+  Object.keys(byPerson).sort().forEach(function(who){
+    html += '<div class="card shareperson"><h3>' + I.users.replace("<svg", '<svg width="17" height="17"') +
+      esc(who) + "</h3>";
+    byPerson[who].forEach(function(s){
+      var item = vault.items.find(function(x){ return x.id === s.itemId; });
+      var expired = s.exp && Date.now() > s.exp;
+      html += '<div class="kv" style="margin-top:8px"><div class="r">' +
+        '<div class="v"><b>' + esc(item ? item.service : "—") + "</b>" +
+        '<div class="small muted share-exp">' + countdownSpan(s.exp) +
+          (expired ? "<span>" + esc(fmtWhen(s.exp)) + "</span>"
+                   : "<span>· " + esc(t("expires", {when:fmtWhen(s.exp)})) + "</span>") +
+          "</div></div>" +
+        '<button class="iconbtn danger" data-act="delShare" data-id="' + s.id + '" aria-label="' + t("del") + '">' + I.trash + "</button>" +
+        "</div></div>";
+    });
+    html += "</div>";
+  });
+  /* rotation list: items that have shares, oldest share first */
+  var withShares = vault.items.filter(function(it){ return sharesFor(it.id).length; });
+  withShares.sort(function(a,b){
+    var ea = Math.min.apply(null, sharesFor(a.id).map(function(s){ return s.createdAt; }));
+    var eb = Math.min.apply(null, sharesFor(b.id).map(function(s){ return s.createdAt; }));
+    return ea - eb;
+  });
+  html += '<div class="card"><h2>' + esc(t("rotateBtn")) + '</h2><p class="sub">' +
+    esc(t("sharedSub")) + "</p>";
+  withShares.forEach(function(it){
+    var names = sharesFor(it.id).map(function(s){ return s.who || t("unnamed"); }).join(", ");
+    html += '<div class="kv" style="margin-top:8px"><div class="r"><div class="v"><b>' +
+      esc(it.service) + '</b><div class="small muted">' + esc(names) + "</div></div>" +
+      '<button class="btn sm" data-act="rotate" data-id="' + it.id + '">' + I.rotate + esc(t("rotateBtn")) + "</button>" +
+      "</div></div>";
+  });
+  html += "</div>";
+  box.innerHTML = html;
+}
+
+/* ---------- settings ---------- */
+function prfSupported(){
+  return !!(window.PublicKeyCredential && window.isSecureContext &&
+    navigator.credentials && navigator.credentials.create);
+}
+function installCardHtml(){
+  var pwa = window.SVPWA;
+  var body;
+  if (pwa && pwa.isStandalone())
+    body = '<p class="sub" style="margin-bottom:0">' + t("installedSub") + "</p>";
+  else if (pwa && pwa.canInstall())
+    body = '<p class="sub">' + t("installSub") + '</p>' +
+      '<div class="rowbtns"><button class="btn primary" data-act="installApp">' +
+      I.download + t("installBtn") + "</button></div>";
+  else
+    body = '<p class="sub" style="margin-bottom:0">' + t("installHint") + "</p>";
+  return '<div class="card"><h2>' + t("appTitle") + "</h2>" + body + "</div>";
+}
+function renderSettings(){
+  var th = state.theme;
+  function segBtn(val, label){ return '<button data-act="theme" data-v="' + val + '"' +
+    (th === val ? ' class="on"' : "") + ">" + label + "</button>"; }
+  var prfOn = !!(blob && blob.prf);
+  $("settingsBody").innerHTML =
+    '<div class="card"><h2>' + t("appearance") + '</h2><div class="seg">' +
+      segBtn("auto", t("themeAuto")) + segBtn("light", t("themeLight")) + segBtn("dark", t("themeDark")) +
+    '</div><label class="fl">' + t("language") + '</label><div class="seg">' +
+      '<button data-act="lang" data-v="sk"' + (state.lang === "sk" ? ' class="on"' : "") + '>Slovenčina</button>' +
+      '<button data-act="lang" data-v="en"' + (state.lang === "en" ? ' class="on"' : "") + '>English</button>' +
+    "</div></div>" +
+
+    installCardHtml() +
+
+    '<div class="card"><h2>' + t("security") + "</h2>" +
+      '<label class="fl" style="margin-top:2px">' + t("autolockTitle") + '</label>' +
+      '<p class="sub" style="margin-bottom:10px">' + t("autolockSub") + "</p>" +
+      '<div class="seg">' +
+        [[30,"al30"],[120,"al2m"],[300,"al5m"],[0,"alNever"]].map(function(o){
+          return '<button data-act="autolock" data-v="' + o[0] + '"' +
+            (state.autolock === o[0] ? ' class="on"' : "") + ">" + t(o[1]) + "</button>";
+        }).join("") +
+      "</div>" +
+      '<label class="fl">' + t("hapticsTitle") + '</label>' +
+      '<p class="sub" style="margin-bottom:10px">' + t("hapticsSub") + "</p>" +
+      '<div class="seg">' +
+        '<button data-act="haptics" data-v="on"' + (state.haptics ? ' class="on"' : "") + ">" + t("on") + "</button>" +
+        '<button data-act="haptics" data-v="off"' + (!state.haptics ? ' class="on"' : "") + ">" + t("off") + "</button>" +
+      "</div>" +
+      '<h2 style="margin-top:18px">' + t("fingerTitle") + '</h2><p class="sub">' + (prfOn ? t("fingerOn") : t("fingerOff")) + "</p>" +
+      (prfSupported() || prfOn
+        ? '<div class="rowbtns"><button class="btn" data-act="' + (prfOn ? "prfDisable" : "prfEnable") + '">' +
+          I.finger + (prfOn ? t("fingerDisable") : t("fingerEnable")) + "</button></div>"
+        : '<div class="note" style="margin-top:0">' + t("fingerUnavailable") + "</div>") +
+    "</div>" +
+
+    '<div class="card"><h2>' + t("changePw") + "</h2>" +
+      '<label class="fl">' + t("curPw") + '</label><input class="inp" id="cpCur" type="password" autocomplete="current-password">' +
+      '<label class="fl">' + t("newPw") + '</label><input class="inp" id="cpNew" type="password" autocomplete="new-password">' +
+      '<label class="fl">' + t("newPw2") + '</label><input class="inp" id="cpNew2" type="password" autocomplete="new-password">' +
+      '<div class="err" id="cpErr"></div>' +
+      '<div class="rowbtns"><button class="btn primary" data-act="changePw">' + t("changeBtn") + "</button></div></div>" +
+
+    '<div class="card"><h2>' + t("backup") + '</h2><p class="sub">' + t("backupSub") + "</p>" +
+      '<div class="rowbtns"><button class="btn" data-act="exportFile">' + I.download + t("exportFile") + "</button>" +
+      '<button class="btn" data-act="exportCopy">' + I.copy + t("exportCopy") + "</button></div>" +
+      '<label class="fl">' + t("importHere") + '</label>' +
+      '<textarea class="inp mono" id="setImText" rows="3" spellcheck="false"></textarea>' +
+      '<div class="err" id="setImErr"></div>' +
+      '<div class="rowbtns"><button class="btn" data-act="importHere">' + I.upload + t("importHereBtn") + "</button></div></div>" +
+
+    '<div class="card"><h2>' + t("danger") + "</h2>" +
+      '<div class="rowbtns"><button class="btn danger" data-act="wipe">' + I.trash + t("wipe") + "</button></div></div>";
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){
+  var sheet = $("sheet");
+  sheet.innerHTML = '<div class="grab"></div>' + html;
+  $("overlay").classList.add("open");
+  sheet.scrollTop = 0;
+}
+function closeSheet(){ $("overlay").classList.remove("open"); }
+$("overlay").addEventListener("click", function(e){ if (e.target === this) closeSheet(); });
+function sheetHead(title){
+  return '<div class="sheethead"><h2>' + esc(title) + '</h2>' +
+    '<button class="x" data-act="closeSheet" aria-label="Close">' + I.x + "</button></div>";
+}
+function confirmSheet(title, body, act, id, btnLabel, danger){
+  openSheet(sheetHead(title) + '<p class="muted" style="margin:4px 0 0">' + esc(body) + "</p>" +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("cancel") + "</button>" +
+    '<button class="btn ' + (danger ? "danger-solid" : "primary") + '" data-act="' + act + '" data-id="' + esc(id || "") + '">' + esc(btnLabel) + "</button></div>");
+}
+
+var detailShowPw = false;
+function openDetail(id){
+  var it = vault.items.find(function(x){ return x.id === id; });
+  if (!it) return;
+  detailShowPw = false;
+  var sh = sharesFor(id);
+  openSheet(sheetHead(it.service) +
+    (it.demo ? '<span class="badge">' + t("demo") + '</span> <span class="small muted">' + t("demoNote") + "</span>" : "") +
+    '<div class="kv">' +
+      kvRow(t("username"), esc(it.username || "—"),
+        '<button class="iconbtn" data-act="copyVal" data-v="' + esc(it.username || "") + '" aria-label="' + t("copy") + '">' + I.copy + "</button>") +
+      kvRow(t("password"), '<span class="mono" id="detailPw">' + "••••••••••" + "</span>",
+        '<button class="iconbtn" data-act="toggleDetailPw" data-id="' + it.id + '" aria-label="' + t("show") + '">' + I.eye + "</button>" +
+        '<button class="iconbtn" data-act="copyPw" data-id="' + it.id + '" aria-label="' + t("copy") + '">' + I.copy + "</button>") +
+      (it.url ? kvRow(t("url"), urlRowValue(it.url), "") : "") +
+      (it.notes ? kvRow(t("notes"), esc(it.notes), "") : "") +
+    "</div>" +
+    '<label class="fl">' + t("sharedWith") + "</label>" +
+    (sh.length ? '<div class="chips">' + sh.map(function(s){
+        var expired = s.exp && Date.now() > s.exp;
+        return '<span class="chip' + (expired ? " exp" : "") + '">' + esc(s.who || t("unnamed")) +
+          " · " + countdownSpan(s.exp) + "</span>";
+      }).join("") + "</div>"
+      : '<p class="muted small" style="margin:0">' + t("nobodyYet") + "</p>") +
+    '<div class="rowbtns"><button class="btn primary" data-act="shareItem" data-id="' + it.id + '">' + I.share + t("share") + "</button>" +
+    '<button class="btn" data-act="editItem" data-id="' + it.id + '">' + I.edit + t("edit") + "</button></div>" +
+    '<div class="rowbtns"><button class="btn danger" data-act="delItem" data-id="' + it.id + '">' + I.trash + t("del") + "</button></div>" +
+    '<p class="tiny muted" style="margin:14px 0 0">' + t("updated", {when:fmtWhen(it.updatedAt || Date.now())}) + "</p>");
+}
+function kvRow(k, vHtml, actions){
+  return '<div class="r"><span class="k">' + esc(k) + '</span><span class="v">' + vHtml + "</span>" + actions + "</div>";
+}
+
+/* Amber capsule slider behaviour: pointer-capture scrub + keyboard,
+   value mirrored to data-val / aria-valuenow / readout / fill width. */
+function initCapsule(el){
+  var min = parseInt(el.getAttribute("data-min"), 10),
+      max = parseInt(el.getAttribute("data-max"), 10),
+      fill = el.querySelector(".amber-capsule-fill"),
+      readout = el.querySelector(".amber-capsule-readout"),
+      dragging = false;
+  function setValue(v){
+    v = Math.max(min, Math.min(max, Math.round(v)));
+    if (dragging && el.getAttribute("data-val") !== String(v)) haptic("tick");
+    el.setAttribute("data-val", String(v));
+    el.setAttribute("aria-valuenow", String(v));
+    el.setAttribute("aria-valuetext", String(v));
+    fill.style.width = ((v - min) / (max - min) * 100) + "%";
+    readout.textContent = String(v);
+    return v;
+  }
+  function pointValue(e){
+    var r = el.getBoundingClientRect();
+    var ratio = r.width ? (e.clientX - r.left) / r.width : 0;
+    setValue(min + Math.max(0, Math.min(1, ratio)) * (max - min));
+  }
+  el.addEventListener("pointerdown", function(e){
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    dragging = true; el.classList.add("is-dragging"); el.focus();
+    if (el.setPointerCapture){ try { el.setPointerCapture(e.pointerId); } catch(err){} }
+    pointValue(e); e.preventDefault();
+  });
+  el.addEventListener("pointermove", function(e){ if (dragging) pointValue(e); });
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false; el.classList.remove("is-dragging");
+    if (el.releasePointerCapture){ try { el.releasePointerCapture(e.pointerId); } catch(err){} }
+  }
+  el.addEventListener("pointerup", endDrag);
+  el.addEventListener("pointercancel", endDrag);
+  el.addEventListener("keydown", function(e){
+    var v = parseInt(el.getAttribute("data-val"), 10), next = v;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") next = v + 1;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = v - 1;
+    else if (e.key === "PageUp") next = v + 10;
+    else if (e.key === "PageDown") next = v - 10;
+    else if (e.key === "Home") next = min;
+    else if (e.key === "End") next = max;
+    else return;
+    e.preventDefault(); setValue(next);
+  });
+  setValue(parseInt(el.getAttribute("data-val"), 10));
+}
+
+function openEditor(id){
+  var it = id ? vault.items.find(function(x){ return x.id === id; }) : null;
+  openSheet(sheetHead(it ? t("editTitle") : t("addTitle")) +
+    '<label class="fl">' + t("service") + '</label><input class="inp" id="edSvc" value="' + esc(it ? it.service : "") + '" autocomplete="off">' +
+    '<label class="fl">' + t("username") + '</label><input class="inp" id="edUsr" value="' + esc(it ? it.username : "") + '" autocomplete="off" autocapitalize="none">' +
+    '<label class="fl">' + t("password") + '</label>' +
+    '<div class="pwwrap"><input class="inp mono" id="edPw" type="password" value="' + esc(it ? it.password : "") + '" autocomplete="off">' +
+    '<button class="iconbtn eye" data-act="eye" data-target="edPw" aria-label="' + t("show") + '">' + I.eye + "</button></div>" +
+    '<div class="genrow"><span class="small muted">' + t("genTitle") + '</span>' +
+      '<div class="amber-capsule-slider" id="genLen" data-val="18" data-min="10" data-max="32" tabindex="0" role="slider" aria-valuemin="10" aria-valuemax="32" aria-valuenow="18" aria-valuetext="18" aria-label="' + t("genLen") + '">' +
+      '<div class="amber-capsule-fill" style="width:36.36%"></div>' +
+      '<div class="amber-capsule-layer"><span class="amber-capsule-icon-box">' + I.sliders + "<span>" + t("genLen") + "</span></span>" +
+      '<span class="amber-capsule-readout" id="genLenVal">18</span></div></div>' +
+      '<div class="genctl"><label class="switch"><input type="checkbox" id="genSym" checked>' + t("genSymbols") + "</label>" +
+      '<button class="btn sm" data-act="generate">' + I.dice + t("generate") + "</button></div></div>" +
+    '<label class="fl">' + t("url") + '</label><input class="inp" id="edUrl" value="' + esc(it ? it.url || "" : "") + '" autocomplete="off" autocapitalize="none" placeholder="https://…">' +
+    '<label class="fl">' + t("notes") + '</label><textarea class="inp" id="edNotes" rows="2">' + esc(it ? it.notes || "" : "") + "</textarea>" +
+    '<div class="err" id="edErr"></div>' +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("cancel") + "</button>" +
+    '<button class="btn primary" data-act="saveItem" data-id="' + esc(id || "") + '">' + t("save") + "</button></div>" +
+    (it ? '<div class="rowbtns"><button class="btn danger" data-act="delItem" data-id="' + it.id + '">' + I.trash + t("del") + "</button></div>" : ""));
+  initCapsule($("genLen"));
+}
+
+var shareExpiry = 86400000;
+function openShare(id){
+  var it = vault.items.find(function(x){ return x.id === id; });
+  if (!it) return;
+  shareExpiry = 86400000;
+  openSheet(sheetHead(t("shareTitle", {s:it.service})) +
+    '<label class="fl">' + t("shareWho") + '</label>' +
+    '<input class="inp" id="shWho" placeholder="' + esc(t("shareWhoPh")) + '" autocomplete="off">' +
+    '<label class="fl">' + t("expiry") + '</label><div class="seg" id="shSeg">' +
+      '<button data-act="expiry" data-v="3600000">' + t("h1") + "</button>" +
+      '<button data-act="expiry" data-v="86400000" class="on">' + t("h24") + "</button>" +
+      '<button data-act="expiry" data-v="604800000">' + t("d7") + "</button></div>" +
+    '<div class="rowbtns"><button class="btn primary" data-act="createShare" data-id="' + it.id + '">' +
+      I.share + t("createLink") + "</button></div>");
+}
+async function createShare(id){
+  var it = vault.items.find(function(x){ return x.id === id; });
+  var who = $("shWho").value.trim();
+  var link = await makeShareLink(it, shareExpiry);
+  vault.shares.push({ id:uid(), itemId:id, who:who, createdAt:Date.now(), exp:link.exp });
+  await saveVault();
+  haptic("share");
+  renderItems();
+  openSheet(sheetHead(t("shareResultTitle")) +
+    '<p class="muted" style="margin:0">' + esc(t("shareLinkIntro")) + "</p>" +
+    '<p class="countdown-line">' + countdownSpan(link.exp) +
+      '<span class="muted small">· ' + esc(t("expires", {when:fmtWhen(link.exp)})) + "</span></p>" +
+    '<textarea class="inp mono" id="shLink" readonly rows="3" style="margin-top:14px" aria-label="' +
+      esc(t("copyLink")) + '">' + esc(link.url) + "</textarea>" +
+    '<div class="rowbtns"><button class="btn primary" data-act="copyLink">' + I.copy + t("copyLink") + "</button></div>" +
+    (navigator.share
+      ? '<div class="rowbtns"><button class="btn" data-act="nativeShare">' + I.share + t("nativeShare") + "</button></div>"
+      : "") +
+    installBannerHtml() +
+    '<div class="note">' + esc(t("shareHonest", {when:fmtWhen(link.exp)})) + "</div>" +
+    '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + t("done") + "</button></div>");
+}
+
+/* Subtle install nudge in the share result — only when the browser
+   actually offers installation, gone for good once dismissed. */
+function installBannerHtml(){
+  var dismissed = false;
+  try { dismissed = localStorage.getItem("sv.installPrompt") === "dismissed"; } catch(e){}
+  if (dismissed || !window.SVPWA || !window.SVPWA.canInstall()) return "";
+  return '<div class="installrow" id="installRow"><p>' + esc(t("installBanner")) + "</p>" +
+    '<button class="btn sm primary" data-act="installApp">' + t("installBtn") + "</button>" +
+    '<button class="x" data-act="dismissInstall" aria-label="' + esc(t("notNow")) + '">' + I.x + "</button></div>";
+}
+
+/* ---------- backup ---------- */
+function backupText(){
+  return JSON.stringify({ app:"share-vault", kind:"backup", exportedAt:new Date().toISOString(), vault:blob }, null, 2);
+}
+function parseBackup(raw){
+  var obj = JSON.parse(String(raw || "").trim());
+  var v = obj && obj.vault ? obj.vault : obj;
+  if (!v || v.v !== 1 || !v.salt || !v.wrappedKey || !v.data) throw new Error("bad backup");
+  return v;
+}
+async function doImportText(raw, errEl){
+  showSkeleton("auth"); await nextPaint();
+  try {
+    blob = parseBackup(raw);
+    storeBlob();
+    vault = null; vaultKey = null; vaultKeyRaw = null;
+    closeSheet();
+    $("prfUnlockRow").classList.toggle("hidden", !blob.prf);
+    hideSkeleton();
+    showView("unlock");
+    haptic("success");
+    toast(t("imported"));
+  } catch(e){
+    hideSkeleton();
+    if (errEl) errEl.textContent = t("errImport");
+    haptic("fail");
+  }
+}
+
+/* ---------- WebAuthn PRF ---------- */
+async function prfEnable(fromPrompt){
+  function fail(){
+    haptic("fail");
+    if (fromPrompt){
+      var e = $("bioErr");
+      if (e) e.textContent = t("fingerUnavailable");
+      /* do not nag again after an unavailable attempt */
+      try { localStorage.setItem("sv.bioPrompt", "dismissed"); } catch(err){}
+    } else {
+      toast(t("fingerFailed"));
+      if (state.view === "app" && state.tab === "settings") renderSettings();
+    }
+    return false;
+  }
+  if (!prfSupported() || !vaultKeyRaw) return fail();
+  try {
+    var prfSalt = rand(32);
+    var cred = await navigator.credentials.create({ publicKey:{
+      challenge: rand(32),
+      rp: { name:"Share Vault" },
+      user: { id: rand(16), name:"vault", displayName:"Share Vault" },
+      pubKeyCredParams: [{type:"public-key", alg:-7}, {type:"public-key", alg:-257}],
+      authenticatorSelection: { authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred" },
+      extensions: { prf: { eval: { first: prfSalt } } }
+    }});
+    var ext = cred.getClientExtensionResults();
+    var prfOut = ext && ext.prf && ext.prf.results && ext.prf.results.first;
+    if (!prfOut) return fail();
+    var wrapKey = await hkdfKey(new Uint8Array(prfOut));
+    var sealed = await aesEncrypt(wrapKey, vaultKeyRaw);
+    blob.prf = { credId:b64u(cred.rawId), salt:b64u(prfSalt), iv:sealed.iv, wrapped:sealed.ct };
+    storeBlob();
+    try { localStorage.setItem("sv.bioPrompt", "enabled"); } catch(err){}
+    if (fromPrompt) closeSheet();
+    haptic("unlock"); toast(t("fingerEnabled"));
+    if (state.view === "app" && state.tab === "settings") renderSettings();
+    return true;
+  } catch(e){ return fail(); }
+}
+async function hkdfKey(ikm){
+  var base = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0), info:enc.encode("share-vault-prf")},
+    base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function prfUnlockCore(){
+  if (!blob || !blob.prf) throw new Error("no prf");
+  var assertion = await navigator.credentials.get({ publicKey:{
+    challenge: rand(32),
+    allowCredentials: [{ type:"public-key", id:unb64u(blob.prf.credId) }],
+    userVerification: "required",
+    extensions: { prf: { eval: { first: unb64u(blob.prf.salt) } } }
+  }});
+  var ext = assertion.getClientExtensionResults();
+  var prfOut = ext && ext.prf && ext.prf.results && ext.prf.results.first;
+  if (!prfOut) throw new Error("no prf");
+  var wrapKey = await hkdfKey(new Uint8Array(prfOut));
+  vaultKeyRaw = await aesDecrypt(wrapKey, blob.prf.iv, blob.prf.wrapped);
+  vaultKey = await importVaultKey(vaultKeyRaw);
+  var pt = await aesDecrypt(vaultKey, blob.dataIv, blob.data);
+  vault = JSON.parse(dec.decode(pt));
+  if (!vault.items) vault.items = [];
+  if (!vault.shares) vault.shares = [];
+}
+async function prfUnlock(){
+  showSkeleton("app"); await nextPaint();
+  try { await prfUnlockCore(); enterApp(); hideSkeleton(); haptic("unlock"); }
+  catch(e){ hideSkeleton(); $("unErr").textContent = t("fingerFailed"); haptic("fail"); }
+}
+
+/* ---------- biometric unlock prompt ----------
+   Offered after setup and after a password unlock, only when a platform
+   authenticator is actually available, not enrolled, and not dismissed. */
+var platformAuthCache = null;
+async function platformAuthAvailable(){
+  if (platformAuthCache !== null) return platformAuthCache;
+  if (!prfSupported()){ platformAuthCache = false; return false; }
+  try {
+    platformAuthCache = PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+      ? !!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())
+      : true;
+  } catch(e){ platformAuthCache = false; }
+  return platformAuthCache;
+}
+async function maybePromptBiometric(){
+  if (!vault || !blob || blob.prf) return false;
+  var choice = null;
+  try { choice = localStorage.getItem("sv.bioPrompt"); } catch(e){}
+  if (choice === "dismissed" || choice === "enabled") return false;
+  if (!(await platformAuthAvailable())) return false;
+  if (state.view !== "app" || $("overlay").classList.contains("open")) return false;
+  openSheet(
+    '<div class="bioicon">' + I.finger + "</div>" +
+    '<div class="sheethead"><h2 style="text-align:center">' + esc(t("bioTitle")) + "</h2></div>" +
+    '<p class="muted" style="margin:0;text-align:center">' + esc(t("bioBody")) + "</p>" +
+    '<div class="err" id="bioErr"></div>' +
+    '<div class="rowbtns"><button class="btn primary" data-act="bioEnable">' + I.finger + esc(t("fingerEnable")) + "</button></div>" +
+    '<div class="rowbtns"><button class="btn" data-act="bioDismiss">' + esc(t("notNow")) + "</button></div>");
+  return true;
+}
+
+/* ---------- enter app ---------- */
+function enterApp(){
+  syncCounts();
+  showView("app");
+  go("items", true);
+  armAutoLock();
+}
+
+/* ---------- receiver ---------- */
+function renderReceiverResult(p){
+  pendingReceiver = p;
+  $("rcResult").innerHTML =
+    '<div class="kv">' +
+      kvRow(t("service"), "<b>" + esc(p.service) + "</b>", "") +
+      kvRow(t("username"), esc(p.username || "—"),
+        '<button class="iconbtn" data-act="copyVal" data-v="' + esc(p.username || "") + '" aria-label="' + t("copy") + '">' + I.copy + "</button>") +
+      kvRow(t("password"), '<span class="mono" id="rcPw">••••••••••</span>',
+        '<button class="iconbtn" data-act="rcToggle" data-v="' + esc(p.password) + '" aria-label="' + t("show") + '">' + I.eye + "</button>" +
+        '<button class="iconbtn" data-act="copyValSens" data-v="' + esc(p.password) + '" aria-label="' + t("copy") + '">' + I.copy + "</button>") +
+      (p.url ? kvRow(t("url"), urlRowValue(p.url), "") : "") +
+      (p.notes ? kvRow(t("notes"), esc(p.notes), "") : "") +
+    '</div><p class="countdown-line">' + countdownSpan(p.exp) +
+      '<span class="muted small">· ' + esc(t("expires", {when:fmtWhen(p.exp)})) + "</span></p>" +
+    '<div class="rowbtns"><button class="btn primary" data-act="recvSave">' +
+      I.download + esc(t("saveToVault")) + "</button></div>" +
+    '<p class="small muted">' + esc(t("recvOkSub", {when:fmtWhen(p.exp)})) + "</p>";
+}
+
+/* receiver save: unlocked vault saves directly; locked vault asks for the
+   master password (or fingerprint); no vault runs setup first. A duplicate
+   service+username offers update instead of silently duplicating. */
+async function finishReceiverSave(mode){
+  var p = pendingReceiver;
+  if (!p || !vault) return;
+  var dup = vault.items.find(function(x){
+    return x.service.trim().toLowerCase() === String(p.service || "").trim().toLowerCase() &&
+           (x.username || "").trim().toLowerCase() === String(p.username || "").trim().toLowerCase();
+  });
+  if (dup && mode === "auto"){
+    openSheet(sheetHead(t("dupTitle")) +
+      '<p class="muted" style="margin:4px 0 0">' + esc(t("dupBody", {s:p.service})) + "</p>" +
+      '<div class="rowbtns"><button class="btn primary" data-act="recvSaveUpdate">' + esc(t("updateExisting")) + "</button></div>" +
+      '<div class="rowbtns"><button class="btn" data-act="recvSaveCopy">' + esc(t("saveAsCopy")) + "</button>" +
+      '<button class="btn" data-act="closeSheet">' + esc(t("cancel")) + "</button></div>");
+    return;
+  }
+  var savedId;
+  if (dup && mode === "update"){
+    Object.assign(dup, { password:p.password, url:p.url || dup.url || "",
+      notes:p.notes || dup.notes || "", updatedAt:Date.now() });
+    delete dup.demo;
+    savedId = dup.id;
+  } else {
+    savedId = uid();
+    vault.items.push({ id:savedId, service:p.service, username:p.username || "",
+      password:p.password, url:p.url || "", notes:p.notes || "", updatedAt:Date.now() });
+  }
+  await saveVault();
+  pendingReceiver = null; pendingSave = false;
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  closeSheet();
+  enterApp();
+  haptic("save");
+  toast(t("savedToVault"));
+  if (!(await maybePromptBiometric())) openDetail(savedId);
+}
+function openReceiverSave(){
+  var p = pendingReceiver;
+  if (!p) return;
+  pendingSave = true;
+  if (vault && vaultKey){ finishReceiverSave("auto"); return; }
+  if (blob){
+    openSheet(sheetHead(t("recvUnlockTitle")) +
+      '<p class="muted" style="margin:4px 0 0">' + esc(t("recvUnlockBody", {s:p.service})) + "</p>" +
+      '<label class="fl">' + esc(t("masterPw")) + '</label>' +
+      '<div class="pwwrap"><input class="inp" id="rcUnlockPw" type="password" autocomplete="current-password">' +
+      '<button class="iconbtn eye" type="button" data-act="eye" data-target="rcUnlockPw" aria-label="' + esc(t("show")) + '">' + I.eye + "</button></div>" +
+      '<div class="err" id="rcUnlockErr"></div>' +
+      '<div class="rowbtns"><button class="btn primary" data-act="recvUnlockSave">' + esc(t("unlockAndSave")) + "</button></div>" +
+      (blob.prf ? '<div class="rowbtns"><button class="btn" data-act="recvPrfSave">' + I.finger + esc(t("unlockFinger")) + "</button></div>" : "") +
+      '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + esc(t("cancel")) + "</button></div>");
+    setTimeout(function(){ var n = $("rcUnlockPw"); if (n) n.focus(); }, 350);
+  } else {
+    openSheet(sheetHead(t("recvSetupTitle")) +
+      '<p class="muted" style="margin:4px 0 0">' + esc(t("recvSetupBody", {s:p.service})) + "</p>" +
+      '<label class="fl">' + esc(t("masterPw")) + '</label>' +
+      '<div class="pwwrap"><input class="inp" id="rcSetupPw" type="password" autocomplete="new-password">' +
+      '<button class="iconbtn eye" type="button" data-act="eye" data-target="rcSetupPw" aria-label="' + esc(t("show")) + '">' + I.eye + "</button></div>" +
+      '<label class="fl">' + esc(t("masterPw2")) + '</label>' +
+      '<input class="inp" id="rcSetupPw2" type="password" autocomplete="new-password">' +
+      '<div class="err" id="rcSetupErr"></div>' +
+      '<div class="rowbtns"><button class="btn primary" data-act="recvSetupSave">' + esc(t("createAndSave")) + "</button></div>" +
+      '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + esc(t("cancel")) + "</button></div>");
+    setTimeout(function(){ var n = $("rcSetupPw"); if (n) n.focus(); }, 350);
+  }
+}
+function setReceiverMode(linkMode){
+  $("rcForm").classList.toggle("hidden", !!linkMode);
+  $("rcLede").textContent = t(linkMode ? "recvLedeLink" : "recvLede");
+}
+async function openReceiverToken(token){
+  setReceiverMode(true);
+  showView("receiver");
+  $("rcErr").textContent = "";
+  $("rcResult").innerHTML = skelKvHtml();
+  await nextPaint();
+  try {
+    var res = await openPackage(token, "");
+    if (res.expired){
+      $("rcResult").innerHTML = "";
+      $("rcErr").textContent = t("recvExpired", {when:fmtWhen(res.exp)});
+      haptic("fail"); return;
+    }
+    if (res.needPhrase){
+      /* old SV1 link: fall back to the manual form with phrase field */
+      $("rcResult").innerHTML = "";
+      setReceiverMode(false);
+      $("rcPkg").value = token;
+      $("rcPhraseWrap").classList.remove("hidden");
+      $("rcErr").textContent = t("recvNeedPhrase");
+      return;
+    }
+    renderReceiverResult(res.payload);
+  } catch(e){
+    $("rcResult").innerHTML = "";
+    $("rcErr").textContent = t("recvBad"); haptic("fail");
+  }
+}
+
+/* ---------- actions ---------- */
+var ACTIONS = {
+  eye: function(el){
+    haptic("tap");
+    var inp = $(el.getAttribute("data-target"));
+    var show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    el.innerHTML = show ? I.eyeOff : I.eye;
+  },
+  closeSheet: function(){ closeSheet(); },
+  gotoReceiver: function(){
+    pendingReceiver = null; pendingSave = false;
+    setReceiverMode(false);
+    $("rcErr").textContent = ""; $("rcResult").innerHTML = "";
+    showView("receiver");
+  },
+  gotoImport: function(){ showView("import"); },
+  gotoHome: function(){
+    pendingReceiver = null; pendingSave = false;
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    showView(blob ? "unlock" : "setup");
+  },
+  setup: async function(el){
+    var pw = $("suPw").value, pw2 = $("suPw2").value;
+    if (pw.length < 8){ $("suErr").textContent = t("errShort"); haptic("fail"); return; }
+    if (pw !== pw2){ $("suErr").textContent = t("errMatch"); haptic("fail"); return; }
+    el.disabled = true; el.textContent = t("working");
+    showSkeleton("app"); await nextPaint();
+    try {
+      await createVault(pw); enterApp(); hideSkeleton();
+      haptic("unlock"); maybePromptBiometric();
+    } catch(e){ hideSkeleton(); haptic("fail"); }
+    finally { el.disabled = false; el.textContent = t("createVault"); }
+  },
+  unlock: async function(el){
+    el.disabled = true; el.textContent = t("unlocking");
+    showSkeleton("app"); await nextPaint();
+    try {
+      await unlockWithPassword($("unPw").value);
+      $("unPw").value = ""; $("unErr").textContent = "";
+      enterApp(); hideSkeleton();
+      haptic("unlock"); maybePromptBiometric();
+    }
+    catch(e){ hideSkeleton(); $("unErr").textContent = t("errWrong"); haptic("fail"); }
+    finally { el.disabled = false; el.textContent = t("unlock"); }
+  },
+  prfUnlock: function(){ prfUnlock(); },
+  recvOpen: async function(el){
+    $("rcErr").textContent = "";
+    $("rcResult").innerHTML = skelKvHtml();
+    el.disabled = true; el.textContent = t("working");
+    await nextPaint();
+    try {
+      var res = await openPackage($("rcPkg").value, $("rcPhrase").value);
+      if (res.expired){
+        $("rcResult").innerHTML = "";
+        $("rcErr").textContent = t("recvExpired", {when:fmtWhen(res.exp)});
+        haptic("fail"); return;
+      }
+      if (res.needPhrase){
+        $("rcResult").innerHTML = "";
+        $("rcPhraseWrap").classList.remove("hidden");
+        $("rcErr").textContent = t("recvNeedPhrase");
+        $("rcPhrase").focus();
+        return;
+      }
+      renderReceiverResult(res.payload);
+      haptic("success");
+    } catch(e){
+      $("rcResult").innerHTML = "";
+      $("rcErr").textContent = t("recvBad"); haptic("fail");
+    }
+    finally { el.disabled = false; el.textContent = t("openPackage"); }
+  },
+  rcToggle: function(el){
+    haptic("tap");
+    var n = $("rcPw");
+    var hidden = n.textContent.indexOf("•") === 0;
+    n.textContent = hidden ? el.getAttribute("data-v") : "••••••••••";
+    el.innerHTML = hidden ? I.eyeOff : I.eye;
+  },
+  doImport: function(){ doImportText($("imText").value, $("imErr")); },
+  addItem: function(){ haptic("tap"); openEditor(null); },
+  detail: function(el){ haptic("tap"); openDetail(el.getAttribute("data-id")); },
+  editItem: function(el){ haptic("tap"); openEditor(el.getAttribute("data-id")); },
+  toggleDetailPw: function(el){
+    haptic("tap");
+    var it = vault.items.find(function(x){ return x.id === el.getAttribute("data-id"); });
+    detailShowPw = !detailShowPw;
+    $("detailPw").textContent = detailShowPw ? it.password : "••••••••••";
+    el.innerHTML = detailShowPw ? I.eyeOff : I.eye;
+  },
+  copyPw: function(el){
+    var it = vault.items.find(function(x){ return x.id === el.getAttribute("data-id"); });
+    copyText(it.password, true);
+  },
+  copyVal: function(el){ copyText(el.getAttribute("data-v") || "", false); },
+  copyValSens: function(el){ copyText(el.getAttribute("data-v") || "", true); },
+  copyField: function(el){ copyText($(el.getAttribute("data-target")).value, false); },
+  copyLink: function(){
+    var url = $("shLink").value;
+    function done(){ haptic("copy"); toast(t("copiedLink")); }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(url).then(done, function(){ fallbackCopy(url); done(); });
+    else { fallbackCopy(url); done(); }
+  },
+  nativeShare: async function(){
+    try { await navigator.share({ url: $("shLink").value }); haptic("share"); }
+    catch(e){ /* user dismissed the share sheet */ }
+  },
+  generate: function(){
+    haptic("generate");
+    var pw = genPassword(parseInt($("genLen").getAttribute("data-val"), 10), $("genSym").checked);
+    $("edPw").value = pw; $("edPw").type = "text";
+  },
+  saveItem: async function(el){
+    var svc = $("edSvc").value.trim(), pw = $("edPw").value;
+    if (!svc || !pw){ $("edErr").textContent = t("svcRequired"); haptic("fail"); return; }
+    var id = el.getAttribute("data-id");
+    var data = { service:svc, username:$("edUsr").value.trim(), password:pw,
+                 url:$("edUrl").value.trim(), notes:$("edNotes").value.trim(), updatedAt:Date.now() };
+    if (id){
+      var it = vault.items.find(function(x){ return x.id === id; });
+      Object.assign(it, data); delete it.demo;
+    } else {
+      vault.items.push(Object.assign({ id:uid() }, data));
+    }
+    await saveVault();
+    closeSheet(); renderItems(); haptic("save"); toast(t("saved"));
+  },
+  delItem: function(el){
+    var it = vault.items.find(function(x){ return x.id === el.getAttribute("data-id"); });
+    confirmSheet(t("deleteTitle"), t("deleteBody", {s:it.service}), "delItemYes", it.id, t("del"), true);
+  },
+  delItemYes: async function(el){
+    var id = el.getAttribute("data-id");
+    vault.items = vault.items.filter(function(x){ return x.id !== id; });
+    vault.shares = vault.shares.filter(function(s){ return s.itemId !== id; });
+    await saveVault(); closeSheet(); renderItems(); haptic("del"); toast(t("deleted"));
+  },
+  shareItem: function(el){ haptic("tap"); openShare(el.getAttribute("data-id")); },
+  expiry: function(el){
+    haptic("select");
+    shareExpiry = parseInt(el.getAttribute("data-v"), 10);
+    el.parentNode.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b === el); });
+  },
+  createShare: function(el){ createShare(el.getAttribute("data-id")); },
+  delShare: async function(el){
+    vault.shares = vault.shares.filter(function(s){ return s.id !== el.getAttribute("data-id"); });
+    await saveVault(); renderShared(); haptic("del");
+  },
+  rotate: function(el){
+    var it = vault.items.find(function(x){ return x.id === el.getAttribute("data-id"); });
+    confirmSheet(t("rotateTitle"), t("rotateBody", {s:it.service}), "rotateYes", it.id, t("rotateBtn"));
+  },
+  rotateYes: async function(el){
+    var id = el.getAttribute("data-id");
+    vault.shares = vault.shares.filter(function(s){ return s.itemId !== id; });
+    await saveVault(); closeSheet(); renderShared(); renderItems(); haptic("success"); toast(t("rotated"));
+  },
+  theme: function(el){ haptic("select"); setTheme(el.getAttribute("data-v")); },
+  lang: function(el){ haptic("select"); setLang(el.getAttribute("data-v")); },
+  autolock: function(el){ setAutolock(parseInt(el.getAttribute("data-v"), 10)); },
+  haptics: function(el){
+    state.haptics = el.getAttribute("data-v") === "on";
+    try { localStorage.setItem("sv.haptics", state.haptics ? "on" : "off"); } catch(e){}
+    if (state.haptics) haptic("success");
+    renderSettings();
+  },
+  installApp: async function(){
+    haptic("tap");
+    if (!window.SVPWA) return;
+    await window.SVPWA.promptInstall();
+    var row = $("installRow"); if (row) row.remove();
+    if (state.view === "app" && state.tab === "settings") renderSettings();
+  },
+  dismissInstall: function(){
+    try { localStorage.setItem("sv.installPrompt", "dismissed"); } catch(e){}
+    var row = $("installRow"); if (row) row.remove();
+    haptic("tap");
+  },
+  prfEnable: function(){ prfEnable(); },
+  prfDisable: function(){
+    blob.prf = null; storeBlob();
+    try { localStorage.setItem("sv.bioPrompt", "dismissed"); } catch(e){}
+    haptic("tap"); toast(t("fingerDisabled")); renderSettings();
+  },
+  changePw: async function(el){
+    var cur = $("cpCur").value, nw = $("cpNew").value, nw2 = $("cpNew2").value;
+    if (nw.length < 8){ $("cpErr").textContent = t("errShort"); haptic("fail"); return; }
+    if (nw !== nw2){ $("cpErr").textContent = t("errMatch"); haptic("fail"); return; }
+    el.disabled = true; el.textContent = t("working");
+    try {
+      var kekOld = await deriveKey(cur, unb64u(blob.salt), blob.iter || 600000);
+      await aesDecrypt(kekOld, blob.wrapIv, blob.wrappedKey); /* verify */
+      var salt = rand(16);
+      var kekNew = await deriveKey(nw, salt, 600000);
+      var wrapped = await aesEncrypt(kekNew, vaultKeyRaw);
+      blob.salt = b64u(salt); blob.iter = 600000;
+      blob.wrapIv = wrapped.iv; blob.wrappedKey = wrapped.ct;
+      storeBlob();
+      haptic("success"); toast(t("pwChanged")); renderSettings();
+    } catch(e){ $("cpErr").textContent = t("errCurWrong"); haptic("fail"); }
+    finally { el.disabled = false; el.textContent = t("changeBtn"); }
+  },
+  exportCopy: function(){ copyText(backupText(), false); },
+  exportFile: function(){
+    haptic("save");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([backupText()], {type:"application/json"}));
+    a.download = "share-vault-backup.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  },
+  importHere: function(){ doImportText($("setImText").value, $("setImErr")); },
+  ctxShare: function(el){ haptic("tap"); openShare(el.getAttribute("data-id")); },
+  ctxEdit: function(el){ haptic("tap"); openEditor(el.getAttribute("data-id")); },
+  ctxCopy: function(el){
+    var it = vault.items.find(function(x){ return x.id === el.getAttribute("data-id"); });
+    closeSheet();
+    if (it) copyText(it.password, true);
+  },
+  recvSave: function(){ openReceiverSave(); },
+  recvSaveUpdate: function(){ finishReceiverSave("update"); },
+  recvSaveCopy: function(){ finishReceiverSave("copy"); },
+  recvUnlockSave: async function(el){
+    el.disabled = true; el.textContent = t("working");
+    showSkeleton("app"); await nextPaint();
+    try {
+      await unlockWithPassword($("rcUnlockPw").value);
+      await finishReceiverSave("auto");
+      hideSkeleton();
+    } catch(e){
+      hideSkeleton();
+      el.disabled = false; el.textContent = t("unlockAndSave");
+      var err = $("rcUnlockErr"); if (err) err.textContent = t("errWrong");
+      haptic("fail");
+    }
+  },
+  recvPrfSave: async function(){
+    showSkeleton("app"); await nextPaint();
+    try { await prfUnlockCore(); await finishReceiverSave("auto"); hideSkeleton(); }
+    catch(e){
+      hideSkeleton();
+      var err = $("rcUnlockErr"); if (err) err.textContent = t("fingerFailed");
+      haptic("fail");
+    }
+  },
+  recvSetupSave: async function(el){
+    var pw = $("rcSetupPw").value, pw2 = $("rcSetupPw2").value;
+    if (pw.length < 8){ $("rcSetupErr").textContent = t("errShort"); haptic("fail"); return; }
+    if (pw !== pw2){ $("rcSetupErr").textContent = t("errMatch"); haptic("fail"); return; }
+    el.disabled = true; el.textContent = t("working");
+    showSkeleton("app"); await nextPaint();
+    try {
+      await createVault(pw, { items:[], shares:[] });
+      await finishReceiverSave("auto");
+      hideSkeleton();
+    } catch(e){
+      hideSkeleton();
+      el.disabled = false; el.textContent = t("createAndSave");
+      var err = $("rcSetupErr"); if (err) err.textContent = t("recvBad");
+      haptic("fail");
+    }
+  },
+  bioEnable: function(){ prfEnable(true); },
+  bioDismiss: function(){
+    try { localStorage.setItem("sv.bioPrompt", "dismissed"); } catch(e){}
+    closeSheet();
+  },
+  wipe: function(){ confirmSheet(t("wipeTitle"), t("wipeBody"), "wipeYes", "", t("wipe"), true); },
+  wipeYes: function(){
+    localStorage.removeItem(LS_KEY);
+    blob = null; vault = null; vaultKey = null; vaultKeyRaw = null;
+    clearInterval(lockTimer); closeSheet(); syncCounts(); showView("setup");
+    haptic("del"); toast(t("wiped"));
+  }
+};
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-act]");
+  if (!el) return;
+  if (el.getAttribute("data-act") === "detail" && Date.now() < suppressDetailUntil) return;
+  var fn = ACTIONS[el.getAttribute("data-act")];
+  if (fn) fn(el, e);
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Enter" && state.view === "unlock" && document.activeElement === $("unPw")) ACTIONS.unlock($("unBtn"));
+  if (e.key === "Escape") closeSheet();
+});
+$("suPw").addEventListener("input", function(){
+  var v = this.value, score = 0;
+  if (v.length >= 8) score += 30;
+  if (v.length >= 12) score += 25;
+  if (/[a-z]/.test(v) && /[A-Z]/.test(v)) score += 15;
+  if (/[0-9]/.test(v)) score += 15;
+  if (/[^A-Za-z0-9]/.test(v)) score += 15;
+  $("suStrength").style.width = Math.min(100, score) + "%";
+});
+$("imFile").addEventListener("change", function(){
+  var f = this.files && this.files[0];
+  if (!f) return;
+  f.text().then(function(txt){ $("imText").value = txt; });
+});
+
+/* ---------- Sprout scope + init ---------- */
+SCOPE = {
+  state: state, t: t, countsLine: countsLine, fmtLock: fmtLock,
+  go: go, setLang: setLang, lockNow: function(){ lockNow(false); }
+};
+document.documentElement.setAttribute("data-theme", state.theme);
+loadBlob();
+sproutMount(document);
+setLang(state.lang);
+syncCounts();
+function hashShareToken(){
+  var m = location.hash.match(/#share=([A-Za-z0-9._%-]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+window.addEventListener("hashchange", function(){
+  var token = hashShareToken();
+  if (token) openReceiverToken(token);
+});
+if (window.SVPWA) window.SVPWA.onChange(function(){
+  if (state.view === "app" && state.tab === "settings") renderSettings();
+});
+window.addEventListener("sv-installed", function(){ haptic("success"); toast(t("installDone")); });
+window.addEventListener("sv-sw-update", function(){ toast(t("updateReady")); });
+var hashShare = hashShareToken();
+if (hashShare){
+  openReceiverToken(hashShare);
+} else if (blob){
+  $("prfUnlockRow").classList.toggle("hidden", !blob.prf);
+  showView("unlock");
+} else {
+  showView("setup");
+}
+</script>
+</body>
+</html>
