@@ -300,6 +300,20 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}
 .auth h1{font-family:"IBM Plex Serif",Georgia,serif;font-size:27px;font-weight:600;margin:0 0 8px;letter-spacing:-.01em;overflow-wrap:anywhere}
 .auth .lede{color:var(--muted);margin:0 0 20px;font-size:15px}
 .authlinks{display:flex;justify-content:center;gap:4px;margin-top:14px;flex-wrap:wrap}
+.card .authlinks{margin-top:4px}
+/* fingerprint-first unlock: one big tap target, password is fallback */
+.fingerwrap{text-align:center;padding-top:2px}
+.fingerbtn{display:flex;align-items:center;justify-content:center;width:84px;height:84px;
+  margin:6px auto 2px;border-radius:999px;border:1px solid var(--hair);
+  background:var(--nested);color:var(--ink);padding:0;line-height:0;
+  transition:transform .15s ease,background .15s ease}
+.fingerbtn>span{display:flex;align-items:center;justify-content:center;line-height:0}
+.fingerbtn svg{width:40px;height:40px;display:block}
+.fingerbtn:active{transform:scale(.96);background:var(--nested2)}
+.fingerbtn.waiting{animation:fingerpulse 1.2s ease-in-out infinite}
+@keyframes fingerpulse{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.fingerbtn{transition:none}.fingerbtn.waiting{animation:none}}
+.fingerhint{color:var(--muted);font-size:13.5px;margin:8px 0 0;overflow-wrap:anywhere}
 .err{background:var(--nested);border:1px solid var(--hair);border-radius:12px;padding:11px 14px;font-size:13.5px;margin-top:14px;overflow-wrap:anywhere}
 .err:empty{display:none}
 .note{background:var(--nested);border:1px solid var(--hair);border-radius:14px;padding:13px 15px;font-size:13.5px;color:var(--muted);margin-top:14px;overflow-wrap:anywhere}
@@ -558,18 +572,27 @@ a{color:inherit;text-underline-offset:3px;overflow-wrap:anywhere}
   </div>
 </section>
 
-<!-- UNLOCK -->
+<!-- UNLOCK — fingerprint first when enrolled, password is the fallback -->
 <section id="view-unlock" class="auth hidden">
   <h1 data:text="t('unlockTitle')"></h1>
-  <p class="lede" data:text="t('unlockLede')"></p>
+  <p class="lede" id="unLede"></p>
   <div class="card">
-    <label class="fl" for="unPw" data:text="t('masterPw')"></label>
-    <div class="pwwrap"><input class="inp" id="unPw" type="password" autocomplete="current-password">
-      <button class="iconbtn eye" type="button" data-act="eye" data-target="unPw" aria-label="Show"></button></div>
+    <div id="unFingerWrap" class="fingerwrap hidden">
+      <button class="fingerbtn" id="unFingerBtn" type="button" data-act="prfUnlock" aria-label="Unlock with fingerprint"><span data-icon="finger"></span></button>
+      <p class="fingerhint" id="unFingerHint"></p>
+    </div>
+    <div id="unPwWrap">
+      <label class="fl" for="unPw" data:text="t('masterPw')"></label>
+      <div class="pwwrap"><input class="inp" id="unPw" type="password" autocomplete="current-password">
+        <button class="iconbtn eye" type="button" data-act="eye" data-target="unPw" aria-label="Show"></button></div>
+      <div class="rowbtns"><button class="btn primary" id="unBtn" data-act="unlock" data:text="t('unlock')"></button></div>
+    </div>
     <div class="err" id="unErr"></div>
-    <div class="rowbtns"><button class="btn primary" id="unBtn" data-act="unlock" data:text="t('unlock')"></button></div>
-    <div class="rowbtns hidden" id="prfUnlockRow">
-      <button class="btn" data-act="prfUnlock"><span data-icon="finger"></span><span data:text="t('unlockFinger')"></span></button>
+    <div class="authlinks hidden" id="unUsePwRow">
+      <button class="linkbtn" data-act="unlockUsePassword" data:text="t('usePasswordInstead')"></button>
+    </div>
+    <div class="authlinks hidden" id="unRetryRow">
+      <button class="linkbtn" data-act="prfUnlock" data:text="t('tryFingerAgain')"></button>
     </div>
     <div class="note" data:text="t('unlockNote')"></div>
   </div>
@@ -710,7 +733,15 @@ sk:{
   masterPw:"Hlavné heslo", masterPw2:"Hlavné heslo znova", createVault:"Vytvoriť trezor",
   setupNote:"Trezor sa vytvorí s dvoma demo položkami (Netflix, Spotify), aby si videl, ako funguje. Demo položky môžeš kedykoľvek zmazať. Hlavné heslo sa nedá obnoviť — ak ho zabudneš, trezor sa nedá otvoriť.",
   unlockTitle:"Trezor je zamknutý", unlockLede:"Zadaj hlavné heslo a pokračuj.",
+  unlockFingerLede:"Potvrď odtlačok prsta a trezor sa odomkne.",
   unlock:"Odomknúť", unlockFinger:"Odomknúť odtlačkom",
+  fingerWaiting:"Čakám na odtlačok…",
+  fingerTapHint:"Klepni na odtlačok a odomkni.",
+  fingerTapRetry:"Odtlačok sa nepodarilo spustiť — klepni naň a skús znova.",
+  fingerFallback:"Odtlačok neprešiel — zadaj hlavné heslo.",
+  fingerUnavailableShort:"Odtlačok tu nie je dostupný — zadaj hlavné heslo.",
+  usePasswordInstead:"Použiť radšej hlavné heslo",
+  tryFingerAgain:"Skúsiť odtlačok znova",
   unlockNote:"Trezor sa po nečinnosti sám zamkne podľa nastavenia. Na zariadení je uložený len šifrovaný text.",
   havePackage:"Mám odkaz na zdieľanie", importBackup:"Importovať zálohu", backToVault:"Späť na trezor",
   recvTitle:"Zdieľaný účet",
@@ -791,6 +822,7 @@ sk:{
   copyPassword:"Kopírovať heslo", shareLink:"Zdieľať odkaz",
   saveToVault:"Uložiť do môjho trezora", savedToVault:"Uložené do trezora",
   recvUnlockTitle:"Odomkni svoj trezor", recvUnlockBody:"Zadaj hlavné heslo a „{s}“ sa uloží do tvojho trezora.",
+  recvUnlockBodyFinger:"Potvrď odtlačok prsta a „{s}“ sa uloží do tvojho trezora.",
   unlockAndSave:"Odomknúť a uložiť",
   recvSetupTitle:"Vytvor si trezor a ulož", recvSetupBody:"Nemáš ešte trezor. Vytvor hlavné heslo a „{s}“ bude jeho prvá položka. Hlavné heslo sa nedá obnoviť.",
   createAndSave:"Vytvoriť trezor a uložiť",
@@ -820,7 +852,15 @@ en:{
   masterPw:"Master password", masterPw2:"Master password again", createVault:"Create vault",
   setupNote:"The vault starts with two demo entries (Netflix, Spotify) so you can see how it works. Delete them any time. The master password cannot be recovered — forget it and the vault stays shut.",
   unlockTitle:"Vault is locked", unlockLede:"Enter your master password to continue.",
+  unlockFingerLede:"Confirm your fingerprint to unlock.",
   unlock:"Unlock", unlockFinger:"Unlock with fingerprint",
+  fingerWaiting:"Waiting for fingerprint…",
+  fingerTapHint:"Tap the fingerprint to unlock.",
+  fingerTapRetry:"Fingerprint could not start — tap it to try again.",
+  fingerFallback:"Fingerprint didn't work — enter your master password.",
+  fingerUnavailableShort:"Fingerprint isn't available here — enter your master password.",
+  usePasswordInstead:"Use master password instead",
+  tryFingerAgain:"Try fingerprint again",
   unlockNote:"The vault locks itself when idle, per your setting. Only ciphertext is stored on this device.",
   havePackage:"I have a share link", importBackup:"Import backup", backToVault:"Back to vault",
   recvTitle:"Shared account",
@@ -901,6 +941,7 @@ en:{
   copyPassword:"Copy password", shareLink:"Share link",
   saveToVault:"Save to my vault", savedToVault:"Saved to your vault",
   recvUnlockTitle:"Unlock your vault", recvUnlockBody:"Enter your master password and “{s}” will be saved into your vault.",
+  recvUnlockBodyFinger:"Confirm your fingerprint and “{s}” will be saved into your vault.",
   unlockAndSave:"Unlock and save",
   recvSetupTitle:"Create a vault and save", recvSetupBody:"You do not have a vault yet. Create a master password and “{s}” will be its first entry. The master password cannot be recovered.",
   createAndSave:"Create vault and save",
@@ -1415,6 +1456,7 @@ function setLang(lang){
   document.documentElement.lang = lang;
   $("searchInp").placeholder = t("searchPh");
   sproutUpdate();
+  if (state.view === "unlock") setUnlockMode(unlockMode);
   updateLockPill(); tickCountdowns();
   if (state.view === "app"){ renderItems(); if (state.tab === "shared") renderShared(); if (state.tab === "settings") renderSettings(); }
 }
@@ -1482,9 +1524,7 @@ function lockNow(auto){
   clearInterval(lockTimer);
   closeSheet();
   syncCounts();
-  $("unPw").value = ""; $("unErr").textContent = "";
-  $("prfUnlockRow").classList.toggle("hidden", !(blob && blob.prf));
-  showView(blob ? "unlock" : "setup");
+  if (blob) enterUnlock(); else showView("setup");
   if (auto) toast(t("locked"));
 }
 
@@ -2034,12 +2074,12 @@ async function doImportText(raw, errEl){
     blob = parseBackup(raw);
     storeBlob();
     vault = null; vaultKey = null; vaultKeyRaw = null;
+    prfUnavailable = false;
     closeSheet();
-    $("prfUnlockRow").classList.toggle("hidden", !blob.prf);
     hideSkeleton();
-    showView("unlock");
     haptic("success");
     toast(t("imported"));
+    enterUnlock();
   } catch(e){
     hideSkeleton();
     if (errEl) errEl.textContent = t("errImport");
@@ -2079,6 +2119,7 @@ async function prfEnable(fromPrompt){
     var wrapKey = await hkdfKey(new Uint8Array(prfOut));
     var sealed = await aesEncrypt(wrapKey, vaultKeyRaw);
     blob.prf = { credId:b64u(cred.rawId), salt:b64u(prfSalt), iv:sealed.iv, wrapped:sealed.ct };
+    prfUnavailable = false;
     storeBlob();
     try { localStorage.setItem("sv.bioPrompt", "enabled"); } catch(err){}
     if (fromPrompt) closeSheet();
@@ -2093,10 +2134,13 @@ async function hkdfKey(ikm){
     {name:"HKDF", hash:"SHA-256", salt:new Uint8Array(0), info:enc.encode("share-vault-prf")},
     base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
 }
-async function prfUnlockCore(){
+/* onAsserted runs once the fingerprint is confirmed, before the
+   decrypt — callers show the skeleton there, not over the prompt. */
+async function prfUnlockCore(onAsserted){
   if (!blob || !blob.prf) throw new Error("no prf");
   var assertion = await navigator.credentials.get({ publicKey:{
     challenge: rand(32),
+    timeout: 60000,
     allowCredentials: [{ type:"public-key", id:unb64u(blob.prf.credId) }],
     userVerification: "required",
     extensions: { prf: { eval: { first: unb64u(blob.prf.salt) } } }
@@ -2104,6 +2148,7 @@ async function prfUnlockCore(){
   var ext = assertion.getClientExtensionResults();
   var prfOut = ext && ext.prf && ext.prf.results && ext.prf.results.first;
   if (!prfOut) throw new Error("no prf");
+  if (onAsserted) await onAsserted();
   var wrapKey = await hkdfKey(new Uint8Array(prfOut));
   vaultKeyRaw = await aesDecrypt(wrapKey, blob.prf.iv, blob.prf.wrapped);
   vaultKey = await importVaultKey(vaultKeyRaw);
@@ -2112,11 +2157,85 @@ async function prfUnlockCore(){
   if (!vault.items) vault.items = [];
   if (!vault.shares) vault.shares = [];
 }
-async function prfUnlock(){
-  showSkeleton("app"); await nextPaint();
-  try { await prfUnlockCore(); enterApp(); hideSkeleton(); haptic("unlock"); }
-  catch(e){ hideSkeleton(); $("unErr").textContent = t("fingerFailed"); haptic("fail"); }
+/* ---------- fingerprint-first unlock ----------
+   No method picker: enrolled fingerprint is the default and the
+   prompt fires on its own when the unlock screen opens. The master
+   password stays hidden behind "Use master password instead" and is
+   revealed when the fingerprint fails, is cancelled, or is
+   unavailable. An auto prompt the browser blocks before showing it
+   (no user gesture yet — rejects almost instantly) keeps the
+   fingerprint screen up with a tap-to-retry hint instead. */
+var unlockMode = "password"; /* "finger" | "password" */
+var prfBusy = false;
+var prfUnavailable = false; /* set when this device cannot do PRF at all */
+function hasPrf(){ return !!(blob && blob.prf); }
+function setUnlockMode(mode, hint){
+  unlockMode = (mode === "finger" && hasPrf()) ? "finger" : "password";
+  var finger = unlockMode === "finger";
+  $("unFingerWrap").classList.toggle("hidden", !finger);
+  $("unPwWrap").classList.toggle("hidden", finger);
+  $("unUsePwRow").classList.toggle("hidden", !finger);
+  $("unRetryRow").classList.toggle("hidden", finger || !hasPrf() || prfUnavailable);
+  $("unLede").textContent = t(finger ? "unlockFingerLede" : "unlockLede");
+  $("unFingerBtn").setAttribute("aria-label", t("unlockFinger"));
+  if (finger) $("unFingerHint").textContent = hint || t("fingerTapHint");
 }
+function enterUnlock(){
+  $("unPw").value = ""; $("unErr").textContent = "";
+  if (hasPrf() && !prfUnavailable){
+    setUnlockMode("finger", t("fingerWaiting"));
+    showView("unlock");
+    if (document.hidden) setUnlockMode("finger", t("fingerTapHint"));
+    else prfUnlock(true);
+  } else {
+    setUnlockMode("password");
+    showView("unlock");
+  }
+}
+function prfFailKind(e, auto, elapsed){
+  var name = e && e.name;
+  if (name === "NotSupportedError" || name === "InvalidStateError" ||
+      name === "SecurityError" || name === "OperationError") return "unavailable";
+  if (auto && elapsed < 900) return "blocked"; /* prompt never showed */
+  return "failed"; /* cancelled or rejected by the user */
+}
+async function prfUnlock(auto){
+  if (prfBusy || !hasPrf()) return;
+  if (unlockMode !== "finger") setUnlockMode("finger", t("fingerWaiting"));
+  prfBusy = true;
+  var started = Date.now();
+  $("unErr").textContent = "";
+  $("unFingerHint").textContent = t("fingerWaiting");
+  $("unFingerBtn").classList.add("waiting");
+  try {
+    await prfUnlockCore(async function(){ showSkeleton("app"); await nextPaint(); });
+    if (state.view !== "unlock"){
+      vault = null; vaultKey = null; vaultKeyRaw = null; hideSkeleton(); return;
+    }
+    enterApp(); hideSkeleton(); haptic("unlock");
+  } catch(e){
+    hideSkeleton();
+    if (state.view !== "unlock") return;
+    var kind = prfFailKind(e, auto, Date.now() - started);
+    if (kind === "blocked"){
+      setUnlockMode("finger", t("fingerTapRetry"));
+    } else {
+      if (kind === "unavailable") prfUnavailable = true;
+      setUnlockMode("password");
+      $("unErr").textContent = t(kind === "unavailable" ? "fingerUnavailableShort" : "fingerFallback");
+      haptic("fail");
+      setTimeout(function(){ $("unPw").focus(); }, 60);
+    }
+  } finally {
+    prfBusy = false;
+    var b = $("unFingerBtn"); if (b) b.classList.remove("waiting");
+  }
+}
+/* returning to a fingerprint unlock screen re-fires the prompt */
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden && state.view === "unlock" && unlockMode === "finger" &&
+      hasPrf() && !prfBusy && !prfUnavailable) prfUnlock(true);
+});
 
 /* ---------- biometric unlock prompt ----------
    Offered after setup and after a password unlock, only when a platform
@@ -2177,8 +2296,8 @@ function renderReceiverResult(p){
     '<p class="small muted">' + esc(t("recvOkSub", {when:fmtWhen(p.exp)})) + "</p>";
 }
 
-/* receiver save: unlocked vault saves directly; locked vault asks for the
-   master password (or fingerprint); no vault runs setup first. A duplicate
+/* receiver save: unlocked vault saves directly; locked vault unlocks
+   fingerprint-first (password fallback); no vault runs setup first. A duplicate
    service+username offers update instead of silently duplicating. */
 async function finishReceiverSave(mode){
   var p = pendingReceiver;
@@ -2221,16 +2340,27 @@ function openReceiverSave(){
   pendingSave = true;
   if (vault && vaultKey){ finishReceiverSave("auto"); return; }
   if (blob){
+    /* same fingerprint-first rule as the unlock screen */
+    var fingerFirst = hasPrf() && !prfUnavailable;
     openSheet(sheetHead(t("recvUnlockTitle")) +
-      '<p class="muted" style="margin:4px 0 0">' + esc(t("recvUnlockBody", {s:p.service})) + "</p>" +
-      '<label class="fl">' + esc(t("masterPw")) + '</label>' +
-      '<div class="pwwrap"><input class="inp" id="rcUnlockPw" type="password" autocomplete="current-password">' +
-      '<button class="iconbtn eye" type="button" data-act="eye" data-target="rcUnlockPw" aria-label="' + esc(t("show")) + '">' + I.eye + "</button></div>" +
+      '<p class="muted" id="rcUnlockBody" style="margin:4px 0 0">' +
+        esc(t(fingerFirst ? "recvUnlockBodyFinger" : "recvUnlockBody", {s:p.service})) + "</p>" +
+      '<div id="rcFingerWrap" class="fingerwrap' + (fingerFirst ? "" : " hidden") + '">' +
+        '<button class="fingerbtn" id="rcFingerBtn" type="button" data-act="recvPrfSave" aria-label="' + esc(t("unlockFinger")) + '">' + I.finger + "</button>" +
+        '<p class="fingerhint" id="rcFingerHint">' + esc(t("fingerWaiting")) + "</p></div>" +
+      '<div id="rcPwWrap"' + (fingerFirst ? ' class="hidden"' : "") + ">" +
+        '<label class="fl">' + esc(t("masterPw")) + '</label>' +
+        '<div class="pwwrap"><input class="inp" id="rcUnlockPw" type="password" autocomplete="current-password">' +
+        '<button class="iconbtn eye" type="button" data-act="eye" data-target="rcUnlockPw" aria-label="' + esc(t("show")) + '">' + I.eye + "</button></div>" +
+        '<div class="rowbtns"><button class="btn primary" data-act="recvUnlockSave">' + esc(t("unlockAndSave")) + "</button></div></div>" +
       '<div class="err" id="rcUnlockErr"></div>' +
-      '<div class="rowbtns"><button class="btn primary" data-act="recvUnlockSave">' + esc(t("unlockAndSave")) + "</button></div>" +
-      (blob.prf ? '<div class="rowbtns"><button class="btn" data-act="recvPrfSave">' + I.finger + esc(t("unlockFinger")) + "</button></div>" : "") +
+      '<div id="rcUsePwRow" class="authlinks' + (fingerFirst ? "" : " hidden") + '">' +
+        '<button class="linkbtn" data-act="recvUsePassword">' + esc(t("usePasswordInstead")) + "</button></div>" +
+      '<div id="rcRetryRow" class="authlinks hidden">' +
+        '<button class="linkbtn" data-act="recvPrfSave">' + esc(t("tryFingerAgain")) + "</button></div>" +
       '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + esc(t("cancel")) + "</button></div>");
-    setTimeout(function(){ var n = $("rcUnlockPw"); if (n) n.focus(); }, 350);
+    if (fingerFirst) recvPrfAttempt(true);
+    else setTimeout(function(){ var n = $("rcUnlockPw"); if (n) n.focus(); }, 350);
   } else {
     openSheet(sheetHead(t("recvSetupTitle")) +
       '<p class="muted" style="margin:4px 0 0">' + esc(t("recvSetupBody", {s:p.service})) + "</p>" +
@@ -2243,6 +2373,48 @@ function openReceiverSave(){
       '<div class="rowbtns"><button class="btn primary" data-act="recvSetupSave">' + esc(t("createAndSave")) + "</button></div>" +
       '<div class="rowbtns"><button class="btn" data-act="closeSheet">' + esc(t("cancel")) + "</button></div>");
     setTimeout(function(){ var n = $("rcSetupPw"); if (n) n.focus(); }, 350);
+  }
+}
+function setRecvUnlockMode(mode, hint){
+  var fw = $("rcFingerWrap");
+  if (!fw) return;
+  var finger = mode === "finger" && hasPrf();
+  fw.classList.toggle("hidden", !finger);
+  $("rcPwWrap").classList.toggle("hidden", finger);
+  $("rcUsePwRow").classList.toggle("hidden", !finger);
+  $("rcRetryRow").classList.toggle("hidden", finger || !hasPrf() || prfUnavailable);
+  var body = $("rcUnlockBody");
+  if (body && pendingReceiver)
+    body.textContent = t(finger ? "recvUnlockBodyFinger" : "recvUnlockBody", {s:pendingReceiver.service});
+  if (finger) $("rcFingerHint").textContent = hint || t("fingerTapHint");
+}
+async function recvPrfAttempt(auto){
+  if (prfBusy || !hasPrf() || !pendingReceiver) return;
+  setRecvUnlockMode("finger", t("fingerWaiting"));
+  prfBusy = true;
+  var started = Date.now();
+  var err = $("rcUnlockErr"); if (err) err.textContent = "";
+  var btn = $("rcFingerBtn"); if (btn) btn.classList.add("waiting");
+  try {
+    await prfUnlockCore(async function(){ showSkeleton("app"); await nextPaint(); });
+    await finishReceiverSave("auto");
+    hideSkeleton();
+  } catch(e){
+    hideSkeleton();
+    if (!$("rcUnlockErr") || !pendingReceiver) return; /* sheet gone */
+    var kind = prfFailKind(e, auto, Date.now() - started);
+    if (kind === "blocked"){
+      setRecvUnlockMode("finger", t("fingerTapRetry"));
+    } else {
+      if (kind === "unavailable") prfUnavailable = true;
+      setRecvUnlockMode("password");
+      $("rcUnlockErr").textContent = t(kind === "unavailable" ? "fingerUnavailableShort" : "fingerFallback");
+      haptic("fail");
+      setTimeout(function(){ var n = $("rcUnlockPw"); if (n) n.focus(); }, 60);
+    }
+  } finally {
+    prfBusy = false;
+    var b = $("rcFingerBtn"); if (b) b.classList.remove("waiting");
   }
 }
 function setReceiverMode(linkMode){
@@ -2298,7 +2470,7 @@ var ACTIONS = {
   gotoHome: function(){
     pendingReceiver = null; pendingSave = false;
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-    showView(blob ? "unlock" : "setup");
+    if (blob) enterUnlock(); else showView("setup");
   },
   setup: async function(el){
     var pw = $("suPw").value, pw2 = $("suPw2").value;
@@ -2327,7 +2499,19 @@ var ACTIONS = {
     catch(e){ hideSkeleton(); $("unErr").textContent = t("errWrong"); haptic("fail"); }
     finally { el.disabled = false; el.textContent = t("unlock"); }
   },
-  prfUnlock: function(){ prfUnlock(); },
+  prfUnlock: function(){ haptic("tap"); prfUnlock(false); },
+  unlockUsePassword: function(){
+    haptic("tap");
+    setUnlockMode("password");
+    $("unErr").textContent = "";
+    setTimeout(function(){ $("unPw").focus(); }, 60);
+  },
+  recvUsePassword: function(){
+    haptic("tap");
+    setRecvUnlockMode("password");
+    var err = $("rcUnlockErr"); if (err) err.textContent = "";
+    setTimeout(function(){ var n = $("rcUnlockPw"); if (n) n.focus(); }, 60);
+  },
   recvOpen: async function(el){
     $("rcErr").textContent = "";
     $("rcResult").innerHTML = skelKvHtml();
@@ -2472,7 +2656,7 @@ var ACTIONS = {
   },
   prfEnable: function(){ prfEnable(); },
   prfDisable: function(){
-    blob.prf = null; storeBlob();
+    blob.prf = null; prfUnavailable = false; storeBlob();
     try { localStorage.setItem("sv.bioPrompt", "dismissed"); } catch(e){}
     haptic("tap"); toast(t("fingerDisabled")); renderSettings();
   },
@@ -2528,15 +2712,7 @@ var ACTIONS = {
       haptic("fail");
     }
   },
-  recvPrfSave: async function(){
-    showSkeleton("app"); await nextPaint();
-    try { await prfUnlockCore(); await finishReceiverSave("auto"); hideSkeleton(); }
-    catch(e){
-      hideSkeleton();
-      var err = $("rcUnlockErr"); if (err) err.textContent = t("fingerFailed");
-      haptic("fail");
-    }
-  },
+  recvPrfSave: function(){ haptic("tap"); recvPrfAttempt(false); },
   recvSetupSave: async function(el){
     var pw = $("rcSetupPw").value, pw2 = $("rcSetupPw2").value;
     if (pw.length < 8){ $("rcSetupErr").textContent = t("errShort"); haptic("fail"); return; }
@@ -2567,6 +2743,7 @@ var ACTIONS = {
       localStorage.removeItem("sv.firstShare");
     } catch(e){}
     blob = null; vault = null; vaultKey = null; vaultKeyRaw = null;
+    prfUnavailable = false;
     clearInterval(lockTimer); closeSheet(); syncCounts(); showView("setup");
     haptic("del"); toast(t("wiped"));
   }
@@ -2634,8 +2811,7 @@ var hashShare = hashShareToken();
 if (hashShare){
   openReceiverToken(hashShare);
 } else if (blob){
-  $("prfUnlockRow").classList.toggle("hidden", !blob.prf);
-  showView("unlock");
+  enterUnlock();
 } else {
   showView("setup");
 }
