@@ -192,6 +192,34 @@ svg{flex:none}
   padding-left:max(var(--gutter),var(--safe-l));
   padding-right:max(var(--gutter),var(--safe-r))}
 
+/* app shell (unlocked vault): the lock/gear row, page title and search
+   bar stay fixed — only the list region below them scrolls, and the
+   bottom tab pill floats over it. Auth screens keep normal page scroll.
+   showView() toggles .app-open on <body>. */
+body.app-open{
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  overflow:hidden;padding-bottom:0;overscroll-behavior:none;
+}
+body.app-open .toprow{flex:none;width:100%}
+body.app-open #view-app{
+  flex:1 1 auto;min-height:0;width:100%;
+  display:flex;flex-direction:column;
+}
+#tab-items:not(.hidden),#tab-shared:not(.hidden),#tab-settings:not(.hidden){
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+}
+#tab-items .pagehead,#tab-shared .pagehead,#tab-settings .pagehead,
+.searchrow,.hint{flex:none}
+#itemList,#sharedList,#settingsBody{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;overflow-x:clip;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  /* last item clears the floating tab pill (56px tall, 12px off the
+     bottom edge) with room to spare */
+  padding-bottom:calc(var(--safe-b) + 84px);
+}
+
 /* plain top row — lock countdown + settings gear, no floating bar */
 .toprow{
   max-width:680px;margin:0 auto;
@@ -1434,6 +1462,7 @@ function showView(name){
   $("tabbar").classList.toggle("hidden", name !== "app");
   $("lockPill").classList.toggle("hidden", name !== "app");
   $("gearBtn").classList.toggle("hidden", name !== "app");
+  document.body.classList.toggle("app-open", name === "app");
   window.scrollTo(0, 0);
 }
 function go(tab, silent){
